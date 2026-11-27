@@ -122,7 +122,7 @@
       </div>
 
       <div class="bg-amber-50/70 rounded-2xl border border-amber-200/80 p-3.5 sm:p-4 shadow-xs">
-        <div class="text-xs font-medium text-amber-800">未來 7 天抓雞</div>
+        <div class="text-xs font-medium text-amber-800">未來 7 天需清理</div>
         <div class="mt-1 flex items-baseline gap-1.5">
           <span id="statUpcoming7" class="text-2xl sm:text-3xl font-bold text-amber-700">0</span>
           <span class="text-xs text-amber-600">場</span>
@@ -130,18 +130,18 @@
       </div>
 
       <div class="bg-rose-50/70 rounded-2xl border border-rose-200/80 p-3.5 sm:p-4 shadow-xs">
-        <div class="text-xs font-medium text-rose-700">本月抓雞排程</div>
+        <div class="text-xs font-medium text-rose-700">本月需清理排程</div>
         <div class="mt-1 flex items-baseline gap-1.5">
           <span id="statThisMonth" class="text-2xl sm:text-3xl font-bold text-rose-600">0</span>
           <span class="text-xs text-rose-500">場</span>
         </div>
       </div>
 
-      <div class="bg-emerald-50/70 rounded-2xl border border-emerald-200/80 p-3.5 sm:p-4 shadow-xs">
-        <div class="text-xs font-medium text-emerald-800">總飼養批次</div>
+      <div class="bg-orange-50/70 rounded-2xl border border-orange-200/80 p-3.5 sm:p-4 shadow-xs">
+        <div class="text-xs font-medium text-orange-800">累積未清理客戶</div>
         <div class="mt-1 flex items-baseline gap-1.5">
-          <span id="statTotalBatches" class="text-2xl sm:text-3xl font-bold text-emerald-700">0</span>
-          <span class="text-xs text-emerald-600">批</span>
+          <span id="statTotalBatches" class="text-2xl sm:text-3xl font-bold text-orange-700">0</span>
+          <span class="text-xs text-orange-600">戶</span>
         </div>
       </div>
     </section>
@@ -167,6 +167,7 @@
               class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 text-sm text-slate-700 transition">
               <option value="catch_asc">最新抓雞日（由早到晚）</option>
               <option value="catch_desc">最新抓雞日（由晚到早）</option>
+              <option value="uncleaned_desc">累積未清理次數（多 → 少）</option>
               <option value="in_asc">最新入雞日（由早到晚）</option>
               <option value="in_desc">最新入雞日（由晚到早）</option>
               <option value="seq_asc">原始序號（1 → 43）</option>
@@ -192,10 +193,10 @@
               <span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>入雞
             </span>
             <span class="inline-flex items-center gap-1.5">
-              <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>抓雞（預估）
+              <span class="w-2.5 h-2.5 rounded-full bg-rose-600"></span>抓雞（需清理）
             </span>
             <span class="inline-flex items-center gap-1.5">
-              <span class="w-2.5 h-2.5 rounded-full bg-rose-600"></span>抓雞（已確認）
+              <span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>抓雞（免清理）
             </span>
             <span id="resultCountText" class="text-slate-400 pl-1">顯示 0 筆</span>
           </div>
@@ -294,47 +295,47 @@
 
           <div class="flex flex-wrap items-center justify-between sm:justify-end gap-2.5 text-xs">
             <span id="calMonthSummary" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 font-semibold">
-              本月共 0 場抓雞
+              本月共 0 場需清理
             </span>
             <div class="flex items-center gap-2 text-slate-500">
-              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs border border-dashed border-amber-500 bg-amber-50"></span>預估</span>
-              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-rose-600"></span>已確認</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-rose-600"></span>點選日期可篩選當日排程</span>
             </div>
           </div>
         </div>
 
-        <!-- 手機版左右滑動提示列 -->
-        <div class="px-3 py-1.5 bg-slate-50/80 border-b border-slate-200 text-center text-[11px] font-medium text-slate-500 lg:hidden">
-          ← 左右滑動查看完整月曆 →
-        </div>
+        <!-- 模式 1：精簡月曆（無需左右滑動，點擊日期即篩選下方排程） -->
+        <div class="w-full">
+          <!-- 星期標題列 -->
+          <div class="grid grid-cols-7 bg-slate-50 border-b border-slate-200 text-center text-xs font-semibold text-slate-500">
+            <div class="py-2 text-rose-500">日</div>
+            <div class="py-2">一</div>
+            <div class="py-2">二</div>
+            <div class="py-2">三</div>
+            <div class="py-2">四</div>
+            <div class="py-2">五</div>
+            <div class="py-2 text-emerald-600">六</div>
+          </div>
 
-        <!-- 寬版月曆橫向捲動容器 -->
-        <div class="overflow-x-auto w-full">
-          <div class="min-w-[840px]">
-            <!-- 星期標題列 -->
-            <div class="grid grid-cols-7 bg-slate-50 border-b border-slate-200 text-center text-xs font-semibold text-slate-500">
-              <div class="py-2.5 text-rose-500">日</div>
-              <div class="py-2.5">一</div>
-              <div class="py-2.5">二</div>
-              <div class="py-2.5">三</div>
-              <div class="py-2.5">四</div>
-              <div class="py-2.5">五</div>
-              <div class="py-2.5 text-emerald-600">六</div>
-            </div>
-
-            <!-- 月曆格子容器 -->
-            <div id="calGrid" class="grid grid-cols-7 divide-x divide-y divide-slate-200/80 bg-white">
-              <!-- 由 JavaScript 動態渲染 -->
-            </div>
+          <!-- 精簡月曆格子容器 -->
+          <div id="calGrid" class="grid grid-cols-7 divide-x divide-y divide-slate-100 bg-white">
+            <!-- 由 JavaScript 動態渲染 -->
           </div>
         </div>
       </div>
 
-      <!-- 本月抓雞排程清單（方便手機快速瀏覽當月所有抓雞順序） -->
+      <!-- 模式 2：排程時間軸（自動略過空白日，完整顯示客戶資訊） -->
       <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-        <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-          <h3 id="calListTitle" class="text-sm font-bold text-slate-800">本月抓雞排程清單（依日期排序）</h3>
-          <span class="text-xs text-slate-400">點擊項目可查看客戶與地點資訊</span>
+        <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <h3 id="calListTitle" class="text-sm font-bold text-slate-800 truncate">本月抓雞排程時間軸</h3>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btnShowAllMonth" type="button"
+              class="hidden px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold transition">
+              顯示整月時間軸
+            </button>
+            <span class="text-xs text-slate-400 hidden sm:inline">點擊卡片查看聯絡方式與地點</span>
+          </div>
         </div>
         <div id="calListBody" class="divide-y divide-slate-100">
           <!-- 由 JavaScript 動態渲染 -->
@@ -424,20 +425,20 @@
           </div>
           <p id="autoCalcHint" class="text-[11px] text-amber-700 hidden"></p>
         </div>
-
-        <!-- 抓雞狀態切換 -->
+        <!-- 是否需要清理切換 -->
         <div class="pt-1">
-          <label class="block text-xs font-semibold text-slate-600 mb-1.5">抓雞排程狀態</label>
+          <label class="block text-xs font-semibold text-slate-600 mb-1.5">是否需要清理</label>
           <div class="grid grid-cols-2 gap-2.5">
             <button id="btnStatusEst" type="button"
               class="py-2 px-3 rounded-xl border-2 text-xs sm:text-sm font-semibold transition">
-              預估中（可再調整）
+              需要清理（預設）
             </button>
             <button id="btnStatusConfirmed" type="button"
               class="py-2 px-3 rounded-xl border-2 text-xs sm:text-sm font-semibold transition">
-              已確認／已抓雞
+              不需要清理
             </button>
           </div>
+          <p class="text-[11px] text-slate-400 mt-1.5">選擇「不需要清理」時，此批次不會出現在行事曆，並會計入累積未清理次數。</p>
         </div>
 
         <!-- 批次備註 -->
@@ -513,6 +514,12 @@
           <label for="custMapUrl" class="block text-xs font-semibold text-slate-600 mb-1">地點（Google 地圖連結）</label>
           <input id="custMapUrl" type="url" maxlength="300" placeholder="https://maps.app.goo.gl/..."
             class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 text-sm" />
+        </div>
+
+        <div>
+          <label for="custBaseUncleaned" class="block text-xs font-semibold text-slate-600 mb-1">歷史累積沒清次數（已清理可改回 0）</label>
+          <input id="custBaseUncleaned" type="number" min="0" max="99" value="0"
+            class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 text-sm font-semibold" />
         </div>
 
         <div class="pt-2 flex items-center justify-between gap-2 border-t border-slate-100">
@@ -693,23 +700,14 @@
     </div>
   </div>
 
-  <!-- Toast 訊息容器 -->
-  <div id="toastContainer" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2 w-max max-w-[92vw]"></div>
+  <!-- ==================== Toast 提示訊息 ==================== -->
+  <div id="toastContainer" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2 w-max max-w-[90vw]"></div>
 
   <script>
-    /**
-     * 泰舜企業社｜客戶飼養管理系統
-     * 功能特色：
-     * 1. 完整對應 Excel 試算表結構（基本資料 + 多次入雞／抓雞批次）
-     * 2. 支援多天入雞，並依「第一天入雞日 + 飼養天數」自動預估抓雞日，支援分批抓雞與微調
-     * 3. 唯讀抓雞排程行事曆（僅顯示抓雞日，點擊檢視客戶詳情與地圖連結，不直接修改）
-     * 4. 一位編輯、多位查看權限機制（PIN 碼驗證，預設 8888）
-     * 5. 內建 Google Apps Script (Code.gs) 串接模組，原始資料可直接同步至 Google 雲端試算表
-     */
     (function () {
       'use strict';
 
-      const STORAGE_KEY_DATA = 'taishun_poultry_data_v1';
+      const STORAGE_KEY_DATA = 'taishun_poultry_data_v2';
       const STORAGE_KEY_CONFIG = 'taishun_poultry_config_v1';
       const DEFAULT_EDITOR_PIN = '8888';
 
@@ -724,6 +722,8 @@ function doGet(e) {
   try {
     const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
     const data = sheet.getDataRange().getValues();
+    const headerRow = data[1] || [];
+    const hasUncleanedCol = String(headerRow[8] || '').trim() === '累積沒清';
     const customers = [];
 
     for (let r = 2; r < data.length; r++) {
@@ -732,17 +732,29 @@ function doGet(e) {
       if (!name) continue;
 
       const batches = [];
-      for (let c = 6; c < row.length; c += 2) {
-        const inRaw = formatCellDates_(row[c]);
-        const catchRaw = formatCellDates_(row[c + 1]);
-        if (inRaw.length > 0 || catchRaw.length > 0) {
-          batches.push({
-            id: 'b_' + r + '_' + c,
-            inDates: inRaw,
-            catchDates: catchRaw,
-            status: 'estimated',
-            note: ''
-          });
+      let baseUncleaned = 0;
+
+      if (hasUncleanedCol) {
+        const in1 = formatCellDates_(row[6]);
+        const catch1 = formatCellDates_(row[7]);
+        baseUncleaned = Number(row[8]) || 0;
+        if (in1.length > 0 || catch1.length > 0) {
+          batches.push({ id: 'b_' + r + '_1', inDates: in1, catchDates: catch1, status: 'need_clean', note: '' });
+        }
+        for (let c = 9; c < row.length; c += 2) {
+          const inRaw = formatCellDates_(row[c]);
+          const catchRaw = formatCellDates_(row[c + 1]);
+          if (inRaw.length > 0 || catchRaw.length > 0) {
+            batches.push({ id: 'b_' + r + '_' + c, inDates: inRaw, catchDates: catchRaw, status: 'need_clean', note: '' });
+          }
+        }
+      } else {
+        for (let c = 6; c < row.length; c += 2) {
+          const inRaw = formatCellDates_(row[c]);
+          const catchRaw = formatCellDates_(row[c + 1]);
+          if (inRaw.length > 0 || catchRaw.length > 0) {
+            batches.push({ id: 'b_' + r + '_' + c, inDates: inRaw, catchDates: catchRaw, status: 'need_clean', note: '' });
+          }
         }
       }
 
@@ -754,6 +766,7 @@ function doGet(e) {
         scale: String(row[3] || '').trim(),
         mapUrl: String(row[4] || '').trim(),
         raisingDays: Number(row[5]) || 35,
+        baseUncleaned: baseUncleaned,
         batches: batches
       });
     }
@@ -773,29 +786,35 @@ function doPost(e) {
     const customers = payload.customers || [];
     const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
 
-    let maxBatches = 1;
+    let maxBatches = 2;
     customers.forEach(c => {
       if (c.batches && c.batches.length > maxBatches) maxBatches = c.batches.length;
     });
 
-    const row1 = ['基本資料', '', '', '', '', ''];
-    const row2 = ['序號', '客戶名稱', '聯絡方式', '規模', '地點(google連結)', '飼養天數'];
-    for (let i = 1; i <= maxBatches; i++) {
+    const row1 = ['基本資料', '', '', '', '', '', '第一次', '', ''];
+    const row2 = ['序號', '客戶名稱', '聯絡方式', '規模', '地點(google連結)', '飼養天數', '入雞', '抓雞', '累積沒清'];
+    for (let i = 2; i <= maxBatches; i++) {
       row1.push('第' + i + '次', '');
       row2.push('入雞', '抓雞');
     }
 
     const output = [row1, row2];
     customers.forEach((c, idx) => {
+      const b0 = (c.batches || [])[0];
+      const noCleanCount = (c.batches || []).filter(b => b && b.status === 'no_clean').length;
+      const totalUncleaned = (Number(c.baseUncleaned) || 0) + noCleanCount;
       const row = [
         idx + 1,
         c.name || '',
         c.contact || '',
         c.scale || '',
         c.mapUrl || '',
-        Number(c.raisingDays) || 35
+        Number(c.raisingDays) || 35,
+        b0 ? (b0.inDates || []).join(', ') : '',
+        b0 ? (b0.catchDates || []).join(', ') : '',
+        totalUncleaned > 0 ? totalUncleaned : ''
       ];
-      for (let i = 0; i < maxBatches; i++) {
+      for (let i = 1; i < maxBatches; i++) {
         const b = (c.batches || [])[i];
         row.push(b ? (b.inDates || []).join(', ') : '');
         row.push(b ? (b.catchDates || []).join(', ') : '');
@@ -818,7 +837,7 @@ function formatCellDates_(val) {
   }
   const str = String(val).trim();
   if (!str) return [];
-  return str.split(/[,，]/).map(s => s.trim()).filter(Boolean);
+  return str.split(/[,，\\s]+/).map(s => s.trim()).filter(Boolean);
 }
 
 function jsonResponse_(obj) {
@@ -831,113 +850,111 @@ function jsonResponse_(obj) {
         return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
       }
 
-      // 依據使用者提供的 Excel 截圖建立 43 筆初始客戶資料
+      // 依據最新試算表截圖建立完整 43 筆客戶資料（含第一次、第二次與累積沒清次數）
       function getInitialData() {
         const raw = [
-          { seq: 1, name: '阿興', scale: '2.5萬隻', days: 35, batches: [[['2026-12-07'], ['2027-01-11']]] },
-          { seq: 2, name: '阿全', days: 35, batches: [[['2026-12-01'], ['2027-01-05']]] },
-          { seq: 3, name: '東峰<大>', days: 35, batches: [[['2026-11-23'], ['2026-12-28']]] },
-          { seq: 4, name: '明達', days: 34, batches: [[['2026-11-28'], ['2027-01-01']]] },
-          { seq: 5, name: '學甲路', days: 35, batches: [[['2026-12-09'], ['2027-01-13']]] },
-          { seq: 6, name: '鹿草官', days: 35, batches: [[['2026-12-05'], ['2027-01-09']]] },
-          { seq: 7, name: '官兒', days: 35, batches: [[['2026-12-05'], ['2027-01-09']]] },
-          { seq: 8, name: '東石', days: 35, batches: [[['2026-12-10'], ['2027-01-14']]] },
-          { seq: 9, name: '小舅', days: 36, batches: [[['2026-12-01', '2026-12-02', '2026-12-03'], ['2027-01-06']]] },
-          { seq: 10, name: '勝裕<下>', days: 37, batches: [[['2026-12-14'], ['2027-01-20']]] },
-          { seq: 11, name: '阿盟<一>', days: 35, batches: [[['2026-12-19'], ['2027-01-23']]] },
-          { seq: 12, name: '江志強', days: 33, batches: [[['2026-12-11'], ['2027-01-13']]] },
-          { seq: 13, name: '林世偉', days: 36, batches: [[['2026-12-22', '2026-12-23'], ['2027-01-27']]] },
-          { seq: 14, name: '谷羽', days: 35, batches: [[['2026-12-28'], ['2027-02-01']]] },
-          { seq: 15, name: '三角仔', days: 35, batches: [[['2026-10-31'], ['2026-12-05']]] },
-          { seq: 16, name: '元祥', days: 34, batches: [[['2026-12-30'], ['2027-02-02']]] },
-          { seq: 17, name: '嫂', days: 34, batches: [[['2026-12-30'], ['2027-02-02']]] },
-          { seq: 18, name: '博仁', days: 35, batches: [[['2026-12-27'], ['2027-01-31']]] },
-          { seq: 19, name: '馬水芳', days: 35, batches: [[['2026-11-05'], ['2026-12-10']]] },
-          { seq: 20, name: '陳明勝', days: 35, batches: [[['2026-11-06'], ['2026-12-11']]] },
-          { seq: 21, name: '東峰<一>', days: 35, batches: [[['2026-12-25'], ['2027-01-29']]] },
-          { seq: 22, name: '余炳貴', days: 35, batches: [[['2027-01-12'], ['2027-02-16']]] },
-          { seq: 23, name: '勝裕<上>', days: 37, batches: [[['2027-01-04'], ['2027-02-10']]] },
-          { seq: 24, name: '陳建國', days: 34, batches: [[['2026-11-10'], ['2026-12-14']]] },
-          { seq: 25, name: '東峰<二>', days: 35, batches: [[['2026-12-28'], ['2027-02-01']]] },
-          { seq: 26, name: '八老爺<一>', days: 35, batches: [[['2027-01-23'], ['2027-02-27']]] },
-          { seq: 27, name: '姑爺', days: 35, batches: [[['2026-11-14'], ['2026-12-19']]] },
-          { seq: 28, name: '阿盟<三>', days: 36, batches: [[['2027-01-05'], ['2027-02-10']]] },
-          { seq: 29, name: '紘杰', days: 35, batches: [[['2026-11-13', '2026-11-14'], ['2026-12-18']]] },
-          { seq: 30, name: '八老爺<二>', days: 34, batches: [[['2026-11-18'], ['2026-12-22']], [['2027-01-27'], ['2027-03-03']]] },
-          { seq: 31, name: '宏盈', days: 34, batches: [[['2026-11-20'], ['2026-12-24']]] },
-          { seq: 32, name: '大朱', days: 35, batches: [[['2026-11-09'], ['2026-12-14']]] },
-          { seq: 33, name: '阿盟<二>', days: 32, batches: [[['2026-11-28'], ['2026-12-30']]] },
-          { seq: 34, name: '宇賢', days: 35, batches: [[['2026-11-30'], ['2027-01-04']]] },
-          { seq: 35, name: '廣成', days: 35, batches: [[['2026-11-24'], ['2026-12-29']]] },
-          { seq: 36, name: '博營', days: 35, batches: [[['2026-11-17'], ['2026-12-22']]] },
-          { seq: 37, name: '義成', days: 35, batches: [[['2026-12-04'], ['2027-01-08']]] },
-          { seq: 38, name: '坔頭港', days: 35, batches: [[['2026-12-11'], ['2027-01-15']]] },
-          { seq: 39, name: '大雄', days: 35, batches: [[['2026-10-02'], ['2026-11-06']]] },
-          { seq: 40, name: '南廍<三>', days: 37, batches: [[['2026-11-07'], ['2026-12-14']]] },
-          { seq: 41, name: '朴子', days: 34, batches: [[['2026-12-13'], ['2027-01-16']]] },
-          { seq: 42, name: '中營', days: 36, batches: [[['2026-11-15'], ['2026-12-21']]] },
-          { seq: 43, name: '南廍<二>', days: 36, batches: [[['2026-11-10'], ['2026-12-16']]] },
+          { seq: 1, name: '阿興', scale: '2.5萬隻', days: 35, uncleaned: 0, batches: [[['2026-10-05'], ['2026-11-09']], [['2026-12-07'], ['2027-01-11']]] },
+          { seq: 2, name: '阿全', days: 35, uncleaned: 0, batches: [[['2026-10-05'], ['2026-11-09']], [['2026-12-01'], ['2027-01-05']]] },
+          { seq: 3, name: '東峰<大>', days: 35, uncleaned: 0, batches: [[['2026-10-06'], ['2026-11-10']], [['2026-11-23'], ['2026-12-28']]] },
+          { seq: 4, name: '明達', days: 34, uncleaned: 0, batches: [[['2026-10-10'], ['2026-11-13']], [['2026-11-28'], ['2027-01-01']]] },
+          { seq: 5, name: '學甲路', days: 35, uncleaned: 0, batches: [[['2026-10-10'], ['2026-11-14']], [['2026-12-09'], ['2027-01-13']]] },
+          { seq: 6, name: '鹿草官', days: 35, uncleaned: 0, batches: [[['2026-10-10'], ['2026-11-14']], [['2026-12-05'], ['2027-01-09']]] },
+          { seq: 7, name: '官兒', days: 35, uncleaned: 0, batches: [[['2026-10-12'], ['2026-11-16']], [['2026-12-05'], ['2027-01-09']]] },
+          { seq: 8, name: '東石', days: 35, uncleaned: 0, batches: [[['2026-10-12', '2026-10-13'], ['2026-11-16']], [['2026-12-10'], ['2027-01-14']]] },
+          { seq: 9, name: '小舅', days: 36, uncleaned: 0, batches: [[['2026-10-13', '2026-10-14', '2026-10-15'], ['2026-11-17']], [['2026-12-01', '2026-12-02', '2026-12-03'], ['2027-01-06']]] },
+          { seq: 10, name: '勝裕<下>', days: 37, uncleaned: 0, batches: [[['2026-10-19'], ['2026-11-24']], [['2026-12-14'], ['2027-01-20']]] },
+          { seq: 11, name: '阿盟<一>', days: 35, uncleaned: 0, batches: [[['2026-10-19'], ['2026-11-23']], [['2026-12-19'], ['2027-01-23']]] },
+          { seq: 12, name: '江志強', days: 33, uncleaned: 0, batches: [[['2026-10-22'], ['2026-11-24']], [['2026-12-11'], ['2027-01-13']]] },
+          { seq: 13, name: '林世偉', days: 36, uncleaned: 0, batches: [[['2026-10-21', '2026-10-22'], ['2026-11-26']], [['2026-12-22', '2026-12-23'], ['2027-01-27']]] },
+          { seq: 14, name: '谷羽', days: 35, uncleaned: 0, batches: [[['2026-10-28'], ['2026-12-02']], [['2026-12-28'], ['2027-02-01']]] },
+          { seq: 15, name: '三角仔', days: 35, uncleaned: 0, batches: [[['2026-10-31'], ['2026-12-05']]] },
+          { seq: 16, name: '元祥', days: 34, uncleaned: 0, batches: [[['2026-11-04'], ['2026-12-08']], [['2026-12-30'], ['2027-02-02']]] },
+          { seq: 17, name: '嫂', days: 34, uncleaned: 0, batches: [[['2026-11-04'], ['2026-12-07']], [['2026-12-30'], ['2027-02-02']]] },
+          { seq: 18, name: '博仁', days: 35, uncleaned: 0, batches: [[['2026-11-04'], ['2026-12-08']], [['2026-12-27'], ['2027-01-31']]] },
+          { seq: 19, name: '馬水芳', days: 35, uncleaned: 0, batches: [[['2026-11-05'], ['2026-12-10']]] },
+          { seq: 20, name: '陳明勝', days: 35, uncleaned: 0, batches: [[['2026-11-06'], ['2026-12-11']]] },
+          { seq: 21, name: '東峰<一>', days: 35, uncleaned: 0, batches: [[['2026-11-05'], ['2026-12-10']], [['2026-12-25'], ['2027-01-29']]] },
+          { seq: 22, name: '余炳貴', days: 35, uncleaned: 0, batches: [[['2026-11-06'], ['2026-12-11']], [['2027-01-12'], ['2027-02-16']]] },
+          { seq: 23, name: '勝裕<上>', days: 37, uncleaned: 0, batches: [[['2026-11-09'], ['2026-12-16']], [['2027-01-04'], ['2027-02-10']]] },
+          { seq: 24, name: '陳建國', days: 34, uncleaned: 0, batches: [[['2026-11-10'], ['2026-12-14']]] },
+          { seq: 25, name: '東峰<二>', days: 35, uncleaned: 0, batches: [[['2026-11-10'], ['2026-12-15']], [['2026-12-28'], ['2027-02-01']]] },
+          { seq: 26, name: '八老爺<一>', days: 35, uncleaned: 0, batches: [[['2026-11-11'], ['2026-12-14']], [['2027-01-23'], ['2027-02-27']]] },
+          { seq: 27, name: '姑爺', days: 35, uncleaned: 0, batches: [[['2026-11-14'], ['2026-12-19']]] },
+          { seq: 28, name: '阿盟<三>', days: 36, uncleaned: 0, batches: [[['2026-11-10'], ['2026-12-14']], [['2027-01-05'], ['2027-02-10']]] },
+          { seq: 29, name: '紘杰', days: 35, uncleaned: 0, batches: [[['2026-11-13', '2026-11-14'], ['2026-12-18']]] },
+          { seq: 30, name: '八老爺<二>', days: 34, uncleaned: 0, batches: [[['2026-11-18'], ['2026-12-22']], [['2027-01-27'], ['2027-03-03']]] },
+          { seq: 31, name: '宏盈', days: 34, uncleaned: 0, batches: [[['2026-11-20'], ['2026-12-24']]] },
+          { seq: 32, name: '大朱', days: 35, uncleaned: 0, batches: [[['2026-11-09'], ['2026-12-14']]] },
+          { seq: 33, name: '阿盟<二>', days: 32, uncleaned: 0, batches: [[['2026-11-28'], ['2026-12-30']]] },
+          { seq: 34, name: '宇賢', days: 35, uncleaned: 0, batches: [[['2026-11-30'], ['2027-01-04']]] },
+          { seq: 35, name: '廣成', days: 35, uncleaned: 0, batches: [[['2026-11-24'], ['2026-12-29']]] },
+          { seq: 36, name: '博營', days: 35, uncleaned: 0, batches: [[['2026-11-17'], ['2026-12-22']]] },
+          { seq: 37, name: '義成', days: 35, uncleaned: 0, batches: [[['2026-12-04'], ['2027-01-08']]] },
+          { seq: 38, name: '坔頭港', days: 35, uncleaned: 2, batches: [[['2026-10-12'], ['2026-11-16']], [['2026-12-11'], ['2027-01-15']]] },
+          { seq: 39, name: '大雄', contact: '0905081358', days: 35, uncleaned: 1, batches: [[['2026-10-02'], ['2026-11-06']]] },
+          { seq: 40, name: '南廍<三>', days: 37, uncleaned: 2, batches: [[['2026-11-07'], ['2026-12-14']], [['2027-01-16'], ['2027-02-22']]] },
+          { seq: 41, name: '朴子', days: 34, uncleaned: 3, batches: [[['2026-12-13'], ['2027-01-16']], [['2027-01-13'], ['2027-01-16']]] },
+          { seq: 42, name: '中營', days: 36, uncleaned: 1, batches: [[['2026-11-15'], ['2026-12-21']]] },
+          { seq: 43, name: '南廍<二>', days: 36, uncleaned: 1, batches: [[['2026-11-10'], ['2026-12-16']]] },
         ];
 
         return raw.map(item => ({
           id: uid('cust'),
           seq: item.seq,
           name: item.name,
-          contact: '',
+          contact: item.contact || '',
           scale: item.scale || '',
-          mapUrl: '',
+          mapUrl: item.mapUrl || '',
           raisingDays: item.days,
-          batches: item.batches.map(([inDates, catchDates]) => ({
+          baseUncleaned: item.uncleaned || 0,
+          batches: (item.batches || []).map(([inDates, catchDates]) => ({
             id: uid('batch'),
             inDates,
             catchDates,
-            status: 'estimated', // 'estimated' | 'confirmed'
+            status: 'need_clean',
             note: '',
           })),
         }));
       }
 
-      // 應用程式狀態
+      // ==================== 應用程式狀態 ====================
       let customers = [];
       let config = {
         gasUrl: '',
         editorPin: DEFAULT_EDITOR_PIN,
       };
       let isEditor = false;
-      let activeView = 'table'; // 'table' | 'calendar'
+      let currentView = 'table';
       let filterState = {
         search: '',
         sort: 'catch_asc',
         month: 'all',
       };
-
-      // 行事曆狀態（預設顯示目前月份，若目前月份無排程則仍可一鍵切換）
-      const todayDate = new Date();
-      let calYear = todayDate.getFullYear();
-      let calMonth = todayDate.getMonth(); // 0-11
-
-      // 批次 Modal 暫存狀態
-      let batchFormStatus = 'estimated';
+      let batchFormStatus = 'need_clean';
+      const nowDate = new Date();
+      let calYear = nowDate.getFullYear();
+      let calMonth = nowDate.getMonth();
+      let selectedCalDate = null; // 精簡月曆目前點選的日期（null 表示顯示整月時間軸）
       let confirmCallback = null;
 
-      // DOM 元素快取
+      // ==================== DOM 元素參照 ====================
       const els = {
         cloudStatusBadge: document.getElementById('cloudStatusBadge'),
         btnAuthMobile: document.getElementById('btnAuthMobile'),
         btnAuthDesktop: document.getElementById('btnAuthDesktop'),
+        tabTable: document.getElementById('tabTable'),
+        tabCalendar: document.getElementById('tabCalendar'),
         modeBanner: document.getElementById('modeBanner'),
         modeBannerText: document.getElementById('modeBannerText'),
         btnCopyShareLink: document.getElementById('btnCopyShareLink'),
-        tabTable: document.getElementById('tabTable'),
-        tabCalendar: document.getElementById('tabCalendar'),
-        viewTable: document.getElementById('viewTable'),
-        viewCalendar: document.getElementById('viewCalendar'),
 
         statTotalCustomers: document.getElementById('statTotalCustomers'),
         statUpcoming7: document.getElementById('statUpcoming7'),
         statThisMonth: document.getElementById('statThisMonth'),
         statTotalBatches: document.getElementById('statTotalBatches'),
 
+        viewTable: document.getElementById('viewTable'),
+        viewCalendar: document.getElementById('viewCalendar'),
         searchInput: document.getElementById('searchInput'),
         sortSelect: document.getElementById('sortSelect'),
         monthFilter: document.getElementById('monthFilter'),
@@ -950,9 +967,9 @@ function jsonResponse_(obj) {
         calMonthSummary: document.getElementById('calMonthSummary'),
         calGrid: document.getElementById('calGrid'),
         calListTitle: document.getElementById('calListTitle'),
+        btnShowAllMonth: document.getElementById('btnShowAllMonth'),
         calListBody: document.getElementById('calListBody'),
 
-        // 批次 Modal
         batchModal: document.getElementById('batchModal'),
         batchModalTitle: document.getElementById('batchModalTitle'),
         batchModalSubtitle: document.getElementById('batchModalSubtitle'),
@@ -968,7 +985,6 @@ function jsonResponse_(obj) {
         batchNote: document.getElementById('batchNote'),
         btnDeleteBatch: document.getElementById('btnDeleteBatch'),
 
-        // 客戶 Modal
         customerModal: document.getElementById('customerModal'),
         customerModalTitle: document.getElementById('customerModalTitle'),
         customerForm: document.getElementById('customerForm'),
@@ -978,27 +994,24 @@ function jsonResponse_(obj) {
         custContact: document.getElementById('custContact'),
         custScale: document.getElementById('custScale'),
         custMapUrl: document.getElementById('custMapUrl'),
+        custBaseUncleaned: document.getElementById('custBaseUncleaned'),
         btnDeleteCustomer: document.getElementById('btnDeleteCustomer'),
 
-        // 詳情 Modal
         detailModal: document.getElementById('detailModal'),
         detailTitle: document.getElementById('detailTitle'),
         detailSubtitle: document.getElementById('detailSubtitle'),
         detailBody: document.getElementById('detailBody'),
 
-        // 權限 Modal
         authModal: document.getElementById('authModal'),
         authForm: document.getElementById('authForm'),
         authPinInput: document.getElementById('authPinInput'),
 
-        // 雲端 Modal
         cloudModal: document.getElementById('cloudModal'),
         cloudForm: document.getElementById('cloudForm'),
         gasUrlInput: document.getElementById('gasUrlInput'),
         gasCodePreview: document.getElementById('gasCodePreview'),
         importJsonInput: document.getElementById('importJsonInput'),
 
-        // 確認 Modal
         confirmModal: document.getElementById('confirmModal'),
         confirmTitle: document.getElementById('confirmTitle'),
         confirmMessage: document.getElementById('confirmMessage'),
@@ -1028,14 +1041,17 @@ function jsonResponse_(obj) {
 
       function formatShortDate(ymdStr) {
         if (!ymdStr) return '';
-        const parts = ymdStr.split('-');
+        const parts = String(ymdStr).split('-');
         if (parts.length !== 3) return ymdStr;
-        return `${parseInt(parts[1], 10)}/${parseInt(parts[2], 10)}`;
+        const m = parseInt(parts[1], 10);
+        const d = parseInt(parts[2], 10);
+        if (isNaN(m) || isNaN(d)) return ymdStr;
+        return `${m}/${d}`;
       }
 
-      function formatMultiShortDates(arr) {
-        if (!arr || arr.length === 0) return '—';
-        return arr.map(formatShortDate).join(', ');
+      function formatShortDateList(dates) {
+        if (!Array.isArray(dates) || dates.length === 0) return '—';
+        return dates.map(formatShortDate).join(', ');
       }
 
       function escapeHtml(str) {
@@ -1049,87 +1065,118 @@ function jsonResponse_(obj) {
       }
 
       function copyTextSafe(text) {
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        ta.style.position = 'fixed';
-        ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        ta.select();
         try {
-          document.execCommand('copy');
-          return true;
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.top = '-9999px';
+          ta.style.left = '-9999px';
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          const ok = document.execCommand('copy');
+          document.body.removeChild(ta);
+          return ok;
         } catch (err) {
           return false;
-        } finally {
-          document.body.removeChild(ta);
         }
       }
 
-      function showToast(msg, type = 'success') {
-        const el = document.createElement('div');
-        const bg = type === 'error' ? 'bg-rose-600' : type === 'info' ? 'bg-blue-700' : 'bg-slate-900';
-        el.className = `${bg} text-white px-4 py-2.5 rounded-xl shadow-lg text-xs sm:text-sm font-medium transition-all duration-300 opacity-0 translate-y-2`;
-        el.textContent = msg;
-        els.toastContainer.appendChild(el);
-        requestAnimationFrame(() => el.classList.remove('opacity-0', 'translate-y-2'));
+      function showToast(message, type = 'success') {
+        const toast = document.createElement('div');
+        const bgClass =
+          type === 'error'
+            ? 'bg-rose-600 text-white'
+            : type === 'info'
+            ? 'bg-blue-700 text-white'
+            : 'bg-slate-900 text-white';
+        toast.className = `${bgClass} px-4 py-2.5 rounded-xl shadow-lg text-xs sm:text-sm font-medium transition-all duration-300 opacity-0 translate-y-2`;
+        toast.textContent = message;
+        els.toastContainer.appendChild(toast);
+
+        requestAnimationFrame(() => {
+          toast.classList.remove('opacity-0', 'translate-y-2');
+        });
         setTimeout(() => {
-          el.classList.add('opacity-0', 'translate-y-2');
-          setTimeout(() => el.remove(), 300);
-        }, 2500);
+          toast.classList.add('opacity-0', 'translate-y-2');
+          setTimeout(() => toast.remove(), 300);
+        }, 2300);
       }
 
-      function openModal(modal) {
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
+      function openModal(modalEl) {
+        modalEl.classList.remove('hidden');
+        modalEl.classList.add('flex');
       }
 
-      function closeModal(modal) {
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
+      function closeModal(modalEl) {
+        modalEl.classList.add('hidden');
+        modalEl.classList.remove('flex');
       }
 
-      function askConfirm(title, message, onOk) {
+      function askConfirm(title, message, onConfirm) {
         els.confirmTitle.textContent = title;
         els.confirmMessage.textContent = message;
-        confirmCallback = onOk;
+        confirmCallback = onConfirm;
         openModal(els.confirmModal);
       }
 
-      // 取得客戶最新（最後一批）的入雞日與抓雞日（用於排序與篩選）
-      function getLatestBatchDates(customer) {
-        if (!customer.batches || customer.batches.length === 0) {
-          return { latestIn: null, latestCatch: null };
-        }
-        const lastBatch = customer.batches[customer.batches.length - 1];
-        const inDates = (lastBatch.inDates || []).filter(Boolean).sort();
-        const catchDates = (lastBatch.catchDates || []).filter(Boolean).sort();
-        return {
-          latestIn: inDates.length > 0 ? inDates[0] : null,
-          latestCatch: catchDates.length > 0 ? catchDates[0] : null,
-        };
+      // ==================== 批次與清理統計工具 ====================
+
+      function isBatchNeedClean(batch) {
+        return !batch || batch.status !== 'no_clean';
       }
 
-      // ==================== 資料存取與 Google 雲端同步 ====================
+      function getUncleanedStreak(customer) {
+        const base = Number(customer.baseUncleaned) || 0;
+        const noCleanCount = (customer.batches || []).filter(b => b && b.status === 'no_clean').length;
+        return base + noCleanCount;
+      }
+
+      function getLatestBatch(customer) {
+        if (!customer.batches || customer.batches.length === 0) return null;
+        return customer.batches[customer.batches.length - 1];
+      }
+
+      function getLatestCatchDate(customer) {
+        const b = getLatestBatch(customer);
+        if (!b || !Array.isArray(b.catchDates) || b.catchDates.length === 0) return '';
+        const sorted = [...b.catchDates].filter(Boolean).sort();
+        return sorted[sorted.length - 1] || '';
+      }
+
+      function getLatestInDate(customer) {
+        const b = getLatestBatch(customer);
+        if (!b || !Array.isArray(b.inDates) || b.inDates.length === 0) return '';
+        const sorted = [...b.inDates].filter(Boolean).sort();
+        return sorted[0] || '';
+      }
+
+      // ==================== 本機儲存與雲端同步 ====================
 
       function saveLocal() {
         try {
           localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify(customers));
           localStorage.setItem(STORAGE_KEY_CONFIG, JSON.stringify(config));
-        } catch (e) {
-          console.error('本機儲存失敗:', e);
+        } catch (err) {
+          console.error('儲存本機資料失敗:', err);
         }
       }
 
       function loadLocal() {
         try {
-          const savedConfig = localStorage.getItem(STORAGE_KEY_CONFIG);
-          if (savedConfig) {
-            config = Object.assign({ gasUrl: '', editorPin: DEFAULT_EDITOR_PIN }, JSON.parse(savedConfig));
+          const savedCfg = localStorage.getItem(STORAGE_KEY_CONFIG);
+          if (savedCfg) {
+            const parsedCfg = JSON.parse(savedCfg);
+            if (parsedCfg && typeof parsedCfg === 'object') {
+              config = { ...config, ...parsedCfg };
+            }
           }
-          // 若網址帶有 ?gas=xxx 參數，自動套用雲端網址（方便分享給多位查看者）
+          // 若連結帶有 ?gas=... 參數則自動套用
           const params = new URLSearchParams(window.location.search);
-          if (params.get('gas')) {
-            config.gasUrl = params.get('gas');
+          const gasParam = params.get('gas');
+          if (gasParam) {
+            config.gasUrl = gasParam.trim();
+            saveLocal();
           }
 
           const savedData = localStorage.getItem(STORAGE_KEY_DATA);
@@ -1137,11 +1184,16 @@ function jsonResponse_(obj) {
             const parsed = JSON.parse(savedData);
             if (Array.isArray(parsed) && parsed.length > 0) {
               customers = parsed;
+              const daxiong = customers.find(c => c.name === '大雄' && !c.contact);
+              if (daxiong) {
+                daxiong.contact = '0905081358';
+                saveLocal();
+              }
               return;
             }
           }
-        } catch (e) {
-          console.error('讀取本機資料失敗:', e);
+        } catch (err) {
+          console.error('讀取本機資料失敗:', err);
         }
         customers = getInitialData();
         saveLocal();
@@ -1149,15 +1201,23 @@ function jsonResponse_(obj) {
 
       function updateCloudStatusUI(state = 'idle') {
         if (!config.gasUrl) {
-          els.cloudStatusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-slate-400"></span><span>本機模式（可設定串接 Google 試算表）</span>`;
+          els.cloudStatusBadge.innerHTML = `
+            <span class="w-2 h-2 rounded-full bg-slate-400"></span>
+            <span>本機模式（可設定串接 Google 試算表）</span>`;
           return;
         }
         if (state === 'syncing') {
-          els.cloudStatusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span><span class="text-amber-700 font-medium">正在與 Google 試算表同步...</span>`;
+          els.cloudStatusBadge.innerHTML = `
+            <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+            <span class="text-amber-700 font-medium">正在與 Google 試算表同步...</span>`;
         } else if (state === 'error') {
-          els.cloudStatusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-500"></span><span class="text-rose-600 font-medium">雲端同步失敗（目前顯示本機快取）</span>`;
+          els.cloudStatusBadge.innerHTML = `
+            <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+            <span class="text-rose-600 font-medium">雲端同步失敗（已暫存於本機）</span>`;
         } else {
-          els.cloudStatusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span class="text-emerald-700 font-medium">已連線 Google 雲端試算表</span>`;
+          els.cloudStatusBadge.innerHTML = `
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            <span class="text-emerald-700 font-medium">已連線 Google 雲端試算表</span>`;
         }
       }
 
@@ -1166,20 +1226,22 @@ function jsonResponse_(obj) {
         updateCloudStatusUI('syncing');
         try {
           const res = await fetch(config.gasUrl, { method: 'GET' });
-          const data = await res.json();
-          if (data.status === 'ok' && Array.isArray(data.customers)) {
-            customers = data.customers;
-            saveLocal();
-            renderAll();
-            updateCloudStatusUI('ok');
-            if (!silent) showToast(`已從 Google 試算表載入 ${customers.length} 筆資料`);
+          const json = await res.json();
+          if (json && json.status === 'ok' && Array.isArray(json.customers)) {
+            if (json.customers.length > 0) {
+              customers = json.customers;
+              saveLocal();
+              renderAll();
+            }
+            updateCloudStatusUI('connected');
+            if (!silent) showToast(`已從 Google 試算表同步 ${customers.length} 戶資料`);
           } else {
-            throw new Error(data.message || '回傳格式錯誤');
+            throw new Error(json && json.message ? json.message : '回傳格式錯誤');
           }
         } catch (err) {
           console.error(err);
           updateCloudStatusUI('error');
-          if (!silent) showToast('雲端讀取失敗，請檢查部署網址與權限設定', 'error');
+          if (!silent) showToast('雲端讀取失敗，請確認 Apps Script 部署權限為「所有人」', 'error');
         }
       }
 
@@ -1188,7 +1250,6 @@ function jsonResponse_(obj) {
         if (!config.gasUrl || !isEditor) return;
         updateCloudStatusUI('syncing');
         try {
-          // 使用 text/plain 避免 Google Apps Script 的 CORS Preflight 阻擋
           const res = await fetch(config.gasUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -1197,17 +1258,17 @@ function jsonResponse_(obj) {
               customers,
             }),
           });
-          const data = await res.json();
-          if (data.status === 'ok') {
-            updateCloudStatusUI('ok');
-            if (!silent) showToast('已即時同步寫入 Google 雲端試算表');
+          const json = await res.json();
+          if (json && json.status === 'ok') {
+            updateCloudStatusUI('connected');
+            if (!silent) showToast('已成功同步寫入 Google 試算表');
           } else {
-            throw new Error(data.message || '寫入失敗');
+            throw new Error(json && json.message ? json.message : '寫入失敗');
           }
         } catch (err) {
           console.error(err);
           updateCloudStatusUI('error');
-          if (!silent) showToast('雲端寫入失敗：' + err.message, 'error');
+          if (!silent) showToast('寫入雲端失敗，資料已先保存於本機', 'error');
         }
       }
 
@@ -1220,74 +1281,77 @@ function jsonResponse_(obj) {
           else el.classList.add('hidden');
         });
 
-        const btnClass = isEditor
-          ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200'
-          : 'bg-slate-900 hover:bg-slate-800 text-white border-slate-900';
+        const desktopHtml = isEditor
+          ? `<span>🔓</span><span>編輯中（點此鎖定）</span>`
+          : `<span>🔒</span><span>編輯者登入</span>`;
+        const mobileHtml = isEditor
+          ? `<span>🔓</span><span>編輯中</span>`
+          : `<span>🔒</span><span>編輯登入</span>`;
 
-        const btnHtml = isEditor
-          ? `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z" /></svg><span>編輯模式（點擊鎖定）</span>`
-          : `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg><span>編輯者登入</span>`;
+        const activeStyle = 'bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100';
+        const lockedStyle = 'bg-slate-900 text-white border-slate-900 hover:bg-slate-800';
 
-        const mobileHtml = isEditor ? '🔓 編輯中' : '🔒 編輯登入';
+        els.btnAuthDesktop.innerHTML = desktopHtml;
+        els.btnAuthDesktop.className = `hidden lg:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-sm font-semibold shadow-xs transition ${isEditor ? activeStyle : lockedStyle}`;
 
-        els.btnAuthDesktop.className = `hidden lg:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-sm font-semibold shadow-xs transition ${btnClass}`;
-        els.btnAuthDesktop.innerHTML = btnHtml;
-
-        els.btnAuthMobile.className = `lg:hidden inline-flex items-center gap-1 px-3 py-2 rounded-xl border text-xs font-semibold transition shrink-0 ${btnClass}`;
-        els.btnAuthMobile.textContent = mobileHtml;
+        els.btnAuthMobile.innerHTML = mobileHtml;
+        els.btnAuthMobile.className = `lg:hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold transition shrink-0 ${isEditor ? activeStyle : lockedStyle}`;
 
         if (isEditor) {
           els.modeBanner.className = 'bg-emerald-50 border-b border-emerald-200 text-xs text-emerald-800';
-          els.modeBannerText.textContent = '目前為「編輯者模式」，您可新增／修改客戶資料與飼養批次，異動將自動存檔。';
-          els.tableHintText.textContent = '點擊客戶名稱可編輯基本資料；點擊任一批次卡片可調整入雞／抓雞日期與狀態';
+          els.modeBannerText.textContent = '目前為「編輯者模式」，點擊客戶名稱或日期可修改資料，右側可新增入雞批次。';
+          els.tableHintText.textContent = '編輯模式：點擊客戶名稱可改基本資料；點擊日期可編輯批次與清理狀態';
         } else {
           els.modeBanner.className = 'bg-slate-100 border-b border-slate-200 text-xs text-slate-600';
-          els.modeBannerText.textContent = '目前為「多人查看模式（唯讀）」，如需新增或修改資料請點選「編輯者登入」。';
-          els.tableHintText.textContent = '唯讀檢視中：點擊客戶或批次卡片可查看聯絡方式與 Google 地圖位置';
+          els.modeBannerText.textContent = '目前為「多人查看模式（唯讀）」，如需新增或修改資料請點選右上角「編輯者登入」。';
+          els.tableHintText.textContent = '唯讀檢視中：點擊客戶名稱或日期可查看詳細資料與聯絡方式';
         }
       }
 
       function switchView(view) {
-        activeView = view;
-        if (view === 'table') {
-          els.viewTable.classList.remove('hidden');
-          els.viewCalendar.classList.add('hidden');
-          els.tabTable.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-slate-900 shadow-xs transition flex items-center gap-1.5';
-          els.tabCalendar.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-500 hover:text-slate-800 transition flex items-center gap-1.5';
-        } else {
+        currentView = view;
+        if (view === 'calendar') {
           els.viewTable.classList.add('hidden');
           els.viewCalendar.classList.remove('hidden');
-          els.tabCalendar.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-rose-700 shadow-xs transition flex items-center gap-1.5';
-          els.tabTable.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-500 hover:text-slate-800 transition flex items-center gap-1.5';
+          els.tabCalendar.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-emerald-700 shadow-xs transition flex items-center gap-1.5';
+          els.tabTable.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5';
           renderCalendar();
+        } else {
+          els.viewCalendar.classList.add('hidden');
+          els.viewTable.classList.remove('hidden');
+          els.tabTable.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-emerald-700 shadow-xs transition flex items-center gap-1.5';
+          els.tabCalendar.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5';
         }
       }
 
-      // ==================== 統計摘要與月份篩選 ====================
+      // ==================== 統計摘要與篩選排序 ====================
 
       function updateStats() {
-        const todayStr = toYMD(new Date());
-        const plus7Str = addDays(todayStr, 7);
+        const today = new Date();
+        const todayStr = toYMD(today);
+        const next7Str = addDays(todayStr, 7);
         const thisYm = todayStr.slice(0, 7);
 
         let upcoming7 = 0;
-        let thisMonthCount = 0;
-        let totalBatches = 0;
+        let thisMonth = 0;
+        let uncleanedCustomers = 0;
 
         customers.forEach(c => {
+          if (getUncleanedStreak(c) > 0) uncleanedCustomers++;
           (c.batches || []).forEach(b => {
-            totalBatches++;
+            if (!isBatchNeedClean(b)) return;
             (b.catchDates || []).forEach(d => {
-              if (d >= todayStr && d <= plus7Str) upcoming7++;
-              if (d.startsWith(thisYm)) thisMonthCount++;
+              if (!d) return;
+              if (d >= todayStr && d <= next7Str) upcoming7++;
+              if (d.startsWith(thisYm)) thisMonth++;
             });
           });
         });
 
         els.statTotalCustomers.textContent = customers.length;
         els.statUpcoming7.textContent = upcoming7;
-        els.statThisMonth.textContent = thisMonthCount;
-        els.statTotalBatches.textContent = totalBatches;
+        els.statThisMonth.textContent = thisMonth;
+        els.statTotalBatches.textContent = uncleanedCustomers;
       }
 
       function updateMonthFilterOptions() {
@@ -1299,6 +1363,7 @@ function jsonResponse_(obj) {
             });
           });
         });
+
         const sorted = Array.from(months).sort();
         const prev = filterState.month;
         let html = '<option value="all">全部抓雞月份</option>';
@@ -1307,6 +1372,7 @@ function jsonResponse_(obj) {
           html += `<option value="${ym}">${y} 年 ${parseInt(m, 10)} 月</option>`;
         });
         els.monthFilter.innerHTML = html;
+
         if (prev !== 'all' && months.has(prev)) {
           els.monthFilter.value = prev;
         } else {
@@ -1315,128 +1381,143 @@ function jsonResponse_(obj) {
         }
       }
 
-      // ==================== 視圖一：飼養總表渲染 ====================
-
       function getFilteredSortedCustomers() {
         const kw = filterState.search.trim().toLowerCase();
 
         let list = customers.filter(c => {
           if (filterState.month !== 'all') {
             const hasMonth = (c.batches || []).some(b =>
-              (b.catchDates || []).some(d => d.startsWith(filterState.month))
+              (b.catchDates || []).some(d => d && d.startsWith(filterState.month))
             );
             if (!hasMonth) return false;
           }
+
           if (kw) {
-            const text = `${c.name} ${c.contact || ''} ${c.scale || ''} ${c.raisingDays}`.toLowerCase();
-            if (!text.includes(kw)) return false;
+            const matchBasic =
+              (c.name || '').toLowerCase().includes(kw) ||
+              (c.scale || '').toLowerCase().includes(kw) ||
+              (c.contact || '').toLowerCase().includes(kw);
+            const matchNote = (c.batches || []).some(b => (b.note || '').toLowerCase().includes(kw));
+            if (!matchBasic && !matchNote) return false;
           }
+
           return true;
         });
 
-        const mode = filterState.sort;
+        const sortMode = filterState.sort;
         list.sort((a, b) => {
-          if (mode === 'seq_asc') return (a.seq || 0) - (b.seq || 0);
-          if (mode === 'name_asc') return a.name.localeCompare(b.name, 'zh-Hant');
-          if (mode === 'days_asc') return (a.raisingDays || 0) - (b.raisingDays || 0);
+          if (sortMode === 'seq_asc') {
+            return (a.seq || 0) - (b.seq || 0);
+          }
+          if (sortMode === 'name_asc') {
+            return (a.name || '').localeCompare(b.name || '', 'zh-Hant');
+          }
+          if (sortMode === 'days_asc') {
+            return (a.raisingDays || 35) - (b.raisingDays || 35) || (a.seq || 0) - (b.seq || 0);
+          }
+          if (sortMode === 'uncleaned_desc') {
+            const diff = getUncleanedStreak(b) - getUncleanedStreak(a);
+            if (diff !== 0) return diff;
+          }
 
-          const da = getLatestBatchDates(a);
-          const db = getLatestBatchDates(b);
-          const valA = mode.startsWith('catch') ? da.latestCatch : da.latestIn;
-          const valB = mode.startsWith('catch') ? db.latestCatch : db.latestIn;
+          let valA = '';
+          let valB = '';
+          if (sortMode === 'in_asc' || sortMode === 'in_desc') {
+            valA = getLatestInDate(a);
+            valB = getLatestInDate(b);
+          } else {
+            valA = getLatestCatchDate(a);
+            valB = getLatestCatchDate(b);
+          }
 
           if (!valA && !valB) return (a.seq || 0) - (b.seq || 0);
           if (!valA) return 1;
           if (!valB) return -1;
 
           const cmp = valA.localeCompare(valB);
-          if (cmp !== 0) return mode.endsWith('_asc') ? cmp : -cmp;
+          if (cmp !== 0) {
+            return sortMode === 'catch_desc' || sortMode === 'in_desc' ? -cmp : cmp;
+          }
           return (a.seq || 0) - (b.seq || 0);
         });
 
         return list;
       }
 
+      // ==================== 渲染四格飼養總表（左側僅客戶名稱，右側最近兩批最新在右） ====================
+
+      function renderBatchDateCell(custId, batch, type, borderClass) {
+        if (!batch) {
+          return `<td class="px-1.5 sm:px-3 py-3 text-center text-slate-300 align-middle ${borderClass}">—</td>`;
+        }
+
+        const dates = type === 'in' ? (batch.inDates || []) : (batch.catchDates || []);
+        const label = formatShortDateList(dates);
+        let pillCls = '';
+
+        if (type === 'in') {
+          pillCls = 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100';
+        } else if (isBatchNeedClean(batch)) {
+          pillCls = 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100';
+        } else {
+          pillCls = 'bg-slate-100 text-slate-500 border-dashed border-slate-300 hover:bg-slate-200';
+        }
+
+        return `
+          <td class="px-1.5 sm:px-3 py-2.5 text-center align-middle ${borderClass}">
+            <button type="button"
+              data-action="click-batch"
+              data-cust-id="${custId}"
+              data-batch-id="${batch.id}"
+              class="inline-flex items-center justify-center px-2 py-1 rounded-lg border text-xs sm:text-sm font-semibold leading-tight transition active:scale-95 ${pillCls}">
+              ${escapeHtml(label)}
+            </button>
+          </td>`;
+      }
+
       function renderTable() {
         const list = getFilteredSortedCustomers();
-        els.resultCountText.textContent = `顯示 ${list.length} / ${customers.length} 戶`;
+        els.resultCountText.textContent = `顯示 ${list.length} / ${customers.length} 筆`;
 
         if (list.length === 0) {
           els.tableBody.innerHTML = '';
           els.emptyState.classList.remove('hidden');
           return;
         }
+
         els.emptyState.classList.add('hidden');
 
-        els.tableBody.innerHTML = list.map((c) => {
-          // 僅取最近兩批，將最新一批固定放在最右側兩格
+        els.tableBody.innerHTML = list.map(c => {
           const allBatches = c.batches || [];
-          const prevBatch = allBatches.length >= 2 ? allBatches[allBatches.length - 2] : null;
-          const latestBatch = allBatches.length >= 1 ? allBatches[allBatches.length - 1] : null;
+          const recentTwo = allBatches.slice(-2);
+          const olderBatch = recentTwo.length === 2 ? recentTwo[0] : null;
+          const latestBatch = recentTwo.length === 2 ? recentTwo[1] : (recentTwo[0] || null);
+          const uncleaned = getUncleanedStreak(c);
 
-          // 產生單一批次的「入雞／抓雞」兩格儲存格
-          const renderBatchCells = (b, hasRightDivider) => {
-            const catchBorder = hasRightDivider ? 'border-r border-slate-200' : '';
-            if (!b) {
-              return `
-                <td class="px-1.5 sm:px-3 py-2.5 text-center border-r border-slate-100 align-middle">
-                  <span class="text-xs text-slate-200">—</span>
-                </td>
-                <td class="px-1.5 sm:px-3 py-2.5 text-center ${catchBorder} align-middle">
-                  <span class="text-xs text-slate-200">—</span>
-                </td>`;
-            }
-
-            const isConfirmed = b.status === 'confirmed';
-            const catchBadgeClass = isConfirmed
-              ? 'bg-rose-600 text-white border-rose-600'
-              : 'bg-amber-50 text-amber-800 border-amber-400 border-dashed';
-            const statusLabel = isConfirmed ? '已確認' : '預估';
-
-            return `
-              <td class="px-1.5 sm:px-3 py-2.5 text-center border-r border-slate-100 align-middle">
-                <button type="button"
-                  data-action="click-batch"
-                  data-cust-id="${c.id}"
-                  data-batch-id="${b.id}"
-                  class="inline-flex items-center justify-center px-2 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[11px] sm:text-xs font-semibold leading-tight transition active:scale-95">
-                  ${escapeHtml(formatMultiShortDates(b.inDates))}
-                </button>
-              </td>
-              <td class="px-1.5 sm:px-3 py-2.5 text-center ${catchBorder} align-middle">
-                <button type="button"
-                  data-action="click-batch"
-                  data-cust-id="${c.id}"
-                  data-batch-id="${b.id}"
-                  title="${statusLabel}"
-                  class="inline-flex items-center justify-center px-2 py-1 rounded-lg border text-[11px] sm:text-xs font-semibold leading-tight transition active:scale-95 ${catchBadgeClass}">
-                  ${escapeHtml(formatMultiShortDates(b.catchDates))}
-                </button>
-              </td>`;
-          };
+          const uncleanedBadge = uncleaned > 0
+            ? `<div class="mt-1"><span class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-orange-50 text-orange-700 border border-orange-200 text-[10px] font-semibold whitespace-nowrap">累積 ${uncleaned} 次未清</span></div>`
+            : '';
 
           return `
             <tr class="group hover:bg-slate-50/80 transition">
-              <!-- Sticky 左側僅顯示客戶名稱 -->
-              <td class="sticky left-0 z-10 bg-white group-hover:bg-slate-50 px-2.5 sm:px-4 py-2.5 border-r border-slate-200 shadow-[2px_0_6px_-2px_rgba(0,0,0,0.06)] align-middle whitespace-nowrap">
+              <td class="sticky left-0 z-10 bg-white group-hover:bg-slate-50 px-2.5 sm:px-4 py-3 border-r border-slate-200 shadow-[2px_0_6px_-2px_rgba(0,0,0,0.06)] align-middle">
                 <button type="button"
                   data-action="click-customer"
                   data-cust-id="${c.id}"
-                  class="font-bold text-slate-900 hover:text-emerald-700 text-sm sm:text-base text-left transition">
+                  class="text-left font-bold text-slate-900 hover:text-emerald-700 text-sm sm:text-base leading-snug transition block w-full">
                   ${escapeHtml(c.name)}
                 </button>
+                ${uncleanedBadge}
               </td>
-
-              <!-- 前一批（入雞、抓雞）與最新一批（入雞、抓雞）共四格 -->
-              ${renderBatchCells(prevBatch, true)}
-              ${renderBatchCells(latestBatch, false)}
-
-              <!-- 右側新增批次按鈕（僅編輯模式顯示） -->
-              <td class="editor-only ${isEditor ? '' : 'hidden'} px-2.5 sm:px-4 py-2.5 border-l border-slate-200 align-middle text-right whitespace-nowrap">
+              ${renderBatchDateCell(c.id, olderBatch, 'in', 'border-r border-slate-100')}
+              ${renderBatchDateCell(c.id, olderBatch, 'catch', 'border-r border-slate-200')}
+              ${renderBatchDateCell(c.id, latestBatch, 'in', 'border-r border-slate-100')}
+              ${renderBatchDateCell(c.id, latestBatch, 'catch', '')}
+              <td class="editor-only ${isEditor ? '' : 'hidden'} px-2.5 sm:px-4 py-2.5 text-right border-l border-slate-200 align-middle whitespace-nowrap">
                 <button type="button"
                   data-action="add-batch"
                   data-cust-id="${c.id}"
-                  class="px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold transition active:scale-95">
+                  class="px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 active:scale-95 text-emerald-700 border border-emerald-200 text-xs font-semibold transition">
                   ＋ 新增入雞
                 </button>
               </td>
@@ -1444,147 +1525,210 @@ function jsonResponse_(obj) {
         }).join('');
       }
 
-      // ==================== 視圖二：抓雞排程行事曆（唯讀） ====================
+      // ==================== 渲染抓雞行事曆（模式 1 精簡點選月曆 ＋ 模式 2 排程時間軸） ====================
 
-      function getCatchEventsForMonth(year, month) {
-        const ymPrefix = `${year}-${String(month + 1).padStart(2, '0')}`;
-        const events = [];
+      function renderCalendar() {
+        const ymPrefix = `${calYear}-${String(calMonth + 1).padStart(2, '0')}`;
+        els.calMonthTitle.textContent = `${calYear} 年 ${calMonth + 1} 月`;
+
+        // 若選中的日期不屬於目前月份，自動清除篩選
+        if (selectedCalDate && !selectedCalDate.startsWith(ymPrefix)) {
+          selectedCalDate = null;
+        }
+
+        const eventsByDate = {};
+        const monthEvents = [];
 
         customers.forEach(c => {
-          (c.batches || []).forEach((b, bIdx) => {
-            const catchDates = b.catchDates || [];
-            catchDates.forEach((d, cIdx) => {
-              if (d && d.startsWith(ymPrefix)) {
-                events.push({
-                  date: d,
-                  customer: c,
-                  batch: b,
-                  batchIndex: bIdx + 1,
-                  splitLabel: catchDates.length > 1 ? `分批${cIdx + 1}/${catchDates.length}` : '',
-                });
-              }
+          const uncleaned = getUncleanedStreak(c);
+          (c.batches || []).forEach((b, idx) => {
+            if (!isBatchNeedClean(b)) return;
+            (b.catchDates || []).forEach(d => {
+              if (!d || !d.startsWith(ymPrefix)) return;
+              const ev = {
+                date: d,
+                custId: c.id,
+                custName: c.name,
+                batchId: b.id,
+                batchIndex: idx + 1,
+                inDates: b.inDates || [],
+                raisingDays: c.raisingDays || 35,
+                scale: c.scale || '',
+                note: b.note || '',
+                uncleaned,
+              };
+              if (!eventsByDate[d]) eventsByDate[d] = [];
+              eventsByDate[d].push(ev);
+              monthEvents.push(ev);
             });
           });
         });
 
-        events.sort((a, b) => a.date.localeCompare(b.date) || (a.customer.seq || 0) - (b.customer.seq || 0));
-        return events;
-      }
-
-      function renderCalendar() {
-        els.calMonthTitle.textContent = `${calYear} 年 ${calMonth + 1} 月`;
-        const events = getCatchEventsForMonth(calYear, calMonth);
-        els.calMonthSummary.textContent = `本月共 ${events.length} 場抓雞`;
-
-        // 依日期分組
-        const eventsByDate = {};
-        events.forEach(ev => {
-          if (!eventsByDate[ev.date]) eventsByDate[ev.date] = [];
-          eventsByDate[ev.date].push(ev);
+        monthEvents.sort((a, b) => a.date.localeCompare(b.date) || a.custName.localeCompare(b.custName, 'zh-Hant'));
+        Object.keys(eventsByDate).forEach(d => {
+          eventsByDate[d].sort((a, b) => a.custName.localeCompare(b.custName, 'zh-Hant'));
         });
 
-        const firstDayOfMonth = new Date(calYear, calMonth, 1);
-        const startWeekday = firstDayOfMonth.getDay(); // 0=日
+        els.calMonthSummary.textContent = `本月共 ${monthEvents.length} 場需清理`;
+
+        const firstDay = new Date(calYear, calMonth, 1).getDay();
         const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
-        const totalCells = Math.ceil((startWeekday + daysInMonth) / 7) * 7;
         const todayStr = toYMD(new Date());
 
-        let gridHtml = '';
-        for (let i = 0; i < totalCells; i++) {
-          const dayNum = i - startWeekday + 1;
-          if (dayNum < 1 || dayNum > daysInMonth) {
-            gridHtml += `<div class="min-h-[104px] sm:min-h-[116px] bg-slate-50/50 p-2"></div>`;
-            continue;
-          }
+        // 1. 渲染上方精簡月曆（僅顯示日期與場數徽章，點選可篩選當日）
+        let cellsHtml = '';
+        for (let i = 0; i < firstDay; i++) {
+          cellsHtml += `<div class="min-h-[58px] sm:min-h-[66px] bg-slate-50/60"></div>`;
+        }
 
-          const dateStr = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
+        for (let day = 1; day <= daysInMonth; day++) {
+          const dateStr = `${ymPrefix}-${String(day).padStart(2, '0')}`;
           const dayEvents = eventsByDate[dateStr] || [];
+          const count = dayEvents.length;
+          const isToday = dateStr === todayStr;
+          const isSelected = dateStr === selectedCalDate;
+          const dayOfWeek = (firstDay + day - 1) % 7;
+
+          const cellBg = isSelected
+            ? 'bg-emerald-50 ring-2 ring-inset ring-emerald-500'
+            : isToday
+            ? 'bg-amber-50/40 hover:bg-slate-50'
+            : count > 0
+            ? 'bg-white hover:bg-rose-50/40'
+            : 'bg-white hover:bg-slate-50';
+
+          const dayNumCls = isSelected
+            ? 'bg-emerald-600 text-white w-6 h-6 rounded-full inline-flex items-center justify-center font-bold'
+            : isToday
+            ? 'bg-slate-900 text-white w-6 h-6 rounded-full inline-flex items-center justify-center font-bold'
+            : dayOfWeek === 0
+            ? 'text-rose-500 font-semibold'
+            : dayOfWeek === 6
+            ? 'text-emerald-600 font-semibold'
+            : 'text-slate-700 font-semibold';
+
+          const badgeHtml = count > 0
+            ? `<span class="mt-1 px-1.5 py-0.5 rounded-full text-[10px] sm:text-xs font-bold leading-none ${
+                isSelected ? 'bg-rose-600 text-white' : 'bg-rose-100 text-rose-700'
+              }">${count}場</span>`
+            : `<span class="mt-1 h-[18px]"></span>`;
+
+          cellsHtml += `
+            <button type="button" data-cal-select-date="${dateStr}"
+              class="min-h-[58px] sm:min-h-[66px] p-1.5 flex flex-col items-center justify-center transition active:scale-95 ${cellBg}">
+              <span class="text-xs sm:text-sm leading-none ${dayNumCls}">${day}</span>
+              ${badgeHtml}
+            </button>`;
+        }
+
+        const totalCells = firstDay + daysInMonth;
+        const remainder = totalCells % 7;
+        if (remainder !== 0) {
+          for (let i = 0; i < 7 - remainder; i++) {
+            cellsHtml += `<div class="min-h-[58px] sm:min-h-[66px] bg-slate-50/60"></div>`;
+          }
+        }
+        els.calGrid.innerHTML = cellsHtml;
+
+        // 2. 渲染下方排程時間軸（自動略過無排程的空白日；點選日期時僅顯示該日完整卡片）
+        const weekNames = ['日', '一', '二', '三', '四', '五', '六'];
+        const sortedActiveDates = Object.keys(eventsByDate).sort();
+
+        if (selectedCalDate) {
+          const parts = selectedCalDate.split('-').map(Number);
+          const wd = weekNames[new Date(parts[0], parts[1] - 1, parts[2]).getDay()];
+          const selEvents = eventsByDate[selectedCalDate] || [];
+          els.calListTitle.textContent = `${formatShortDate(selectedCalDate)} (週${wd}) 抓雞排程（共 ${selEvents.length} 場）`;
+          els.btnShowAllMonth.classList.remove('hidden');
+
+          if (selEvents.length === 0) {
+            els.calListBody.innerHTML = `
+              <div class="py-10 px-4 text-center space-y-2.5">
+                <p class="text-sm font-medium text-slate-500">${formatShortDate(selectedCalDate)} (週${wd}) 尚無需要清理的抓雞排程</p>
+                <button type="button" data-cal-clear-date="1"
+                  class="px-3.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold transition">
+                  查看 ${calMonth + 1} 月完整排程時間軸
+                </button>
+              </div>`;
+            return;
+          }
+        } else {
+          els.calListTitle.textContent = `${calYear} 年 ${calMonth + 1} 月抓雞排程時間軸（共 ${monthEvents.length} 場）`;
+          els.btnShowAllMonth.classList.add('hidden');
+
+          if (sortedActiveDates.length === 0) {
+            els.calListBody.innerHTML = `<div class="py-10 text-center text-xs sm:text-sm text-slate-400">本月尚無需要清理的抓雞排程</div>`;
+            return;
+          }
+        }
+
+        const datesToRender = selectedCalDate ? [selectedCalDate] : sortedActiveDates;
+
+        els.calListBody.innerHTML = datesToRender.map(dateStr => {
+          const dayEvents = eventsByDate[dateStr] || [];
+          const parts = dateStr.split('-').map(Number);
+          const wd = weekNames[new Date(parts[0], parts[1] - 1, parts[2]).getDay()];
           const isToday = dateStr === todayStr;
 
-          const dayNumBadge = isToday
-            ? `<span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-emerald-600 text-white text-xs font-bold">${dayNum}</span>`
-            : `<span class="text-xs font-bold ${i % 7 === 0 ? 'text-rose-500' : 'text-slate-700'}">${dayNum}</span>`;
-
-          const pillsHtml = dayEvents.map(ev => {
-            const isConf = ev.batch.status === 'confirmed';
-            const style = isConf
-              ? 'bg-rose-600 text-white hover:bg-rose-700'
-              : 'bg-amber-50 text-amber-900 border border-dashed border-amber-400 hover:bg-amber-100';
+          const cardsHtml = dayEvents.map(ev => {
+            const uncleanedTag = ev.uncleaned > 0
+              ? `<span class="px-1.5 py-0.5 rounded-md bg-orange-50 text-orange-700 border border-orange-200 text-[10px] font-semibold">累積 ${ev.uncleaned} 次未清</span>`
+              : '';
             return `
-              <button type="button"
-                data-cal-cust="${ev.customer.id}"
-                data-cal-batch="${ev.batch.id}"
-                class="w-full text-left px-2 py-1.5 rounded-lg text-xs font-semibold leading-snug break-words transition active:scale-95 ${style}"
-                title="${escapeHtml(ev.customer.name)} ${ev.customer.scale ? '(' + ev.customer.scale + ')' : ''}">
-                ${escapeHtml(ev.customer.name)}${ev.splitLabel ? `<span class="block text-[10px] opacity-85 mt-0.5">${ev.splitLabel}</span>` : ''}
+              <button type="button" data-cal-cust="${ev.custId}" data-cal-batch="${ev.batchId}"
+                class="w-full p-3 rounded-xl bg-slate-50/80 hover:bg-emerald-50/50 border border-slate-200/80 hover:border-emerald-300 flex items-center justify-between gap-2.5 text-left transition active:scale-[0.99]">
+                <div class="min-w-0 flex-1 space-y-1">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="font-bold text-slate-900 text-sm sm:text-base leading-tight">${escapeHtml(ev.custName)}</span>
+                    ${ev.scale ? `<span class="text-xs px-1.5 py-0.5 rounded-md bg-white border border-slate-200 text-slate-600 font-medium">${escapeHtml(ev.scale)}</span>` : ''}
+                    ${uncleanedTag}
+                  </div>
+                  <div class="text-xs text-slate-500">
+                    第 ${ev.batchIndex} 批・入雞 ${escapeHtml(formatShortDateList(ev.inDates))}（${ev.raisingDays}天）
+                  </div>
+                  ${ev.note ? `<div class="text-xs text-slate-400 truncate">備註：${escapeHtml(ev.note)}</div>` : ''}
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[11px] font-semibold">需清理</span>
+                  <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                  </svg>
+                </div>
               </button>`;
           }).join('');
 
-          gridHtml += `
-            <div class="min-h-[104px] sm:min-h-[116px] p-2 flex flex-col gap-1.5 ${isToday ? 'bg-emerald-50/30' : ''}">
-              <div class="flex items-center justify-between">
-                ${dayNumBadge}
-                ${dayEvents.length > 0 ? `<span class="text-[11px] font-bold text-rose-500">${dayEvents.length}場</span>` : ''}
+          return `
+            <div class="p-3 sm:p-4 flex items-start gap-3 sm:gap-4 ${isToday ? 'bg-amber-50/20' : 'bg-white'}">
+              <!-- 左側日期時間軸標頭 -->
+              <div class="w-[74px] sm:w-[92px] shrink-0 text-center pt-0.5">
+                <div class="text-base sm:text-lg font-extrabold tracking-tight ${isToday ? 'text-emerald-700' : 'text-slate-900'}">
+                  ${formatShortDate(dateStr)}
+                </div>
+                <div class="text-xs font-medium text-slate-500 mt-0.5">
+                  星期${wd}${isToday ? '・今天' : ''}
+                </div>
+                <div class="mt-1.5 inline-flex items-center px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-bold">
+                  ${dayEvents.length} 場
+                </div>
               </div>
-              <div class="flex flex-col gap-1.5">
-                ${pillsHtml}
+              <!-- 右側完整客戶卡片列表 -->
+              <div class="flex-1 min-w-0 space-y-2 border-l-2 border-rose-200/80 pl-3 sm:pl-4">
+                ${cardsHtml}
               </div>
             </div>`;
-        }
-        els.calGrid.innerHTML = gridHtml;
-
-        // 渲染本月抓雞排程清單
-        els.calListTitle.textContent = `${calYear} 年 ${calMonth + 1} 月抓雞排程清單（共 ${events.length} 場）`;
-        if (events.length === 0) {
-          els.calListBody.innerHTML = `<div class="p-6 text-center text-sm text-slate-400">本月尚無抓雞排程</div>`;
-          return;
-        }
-
-        const weekdays = ['日', '一', '二', '三', '四', '五', '六'];
-        els.calListBody.innerHTML = events.map(ev => {
-          const parts = ev.date.split('-').map(Number);
-          const dObj = new Date(parts[0], parts[1] - 1, parts[2]);
-          const wk = weekdays[dObj.getDay()];
-          const isConf = ev.batch.status === 'confirmed';
-          const statusBadge = isConf
-            ? `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-xs font-semibold">已確認</span>`
-            : `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-semibold">預估</span>`;
-
-          return `
-            <button type="button"
-              data-cal-cust="${ev.customer.id}"
-              data-cal-batch="${ev.batch.id}"
-              class="w-full px-4 py-3 hover:bg-slate-50 flex items-center justify-between gap-3 text-left transition">
-              <div class="flex items-center gap-3 min-w-0">
-                <div class="px-2.5 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-bold text-xs sm:text-sm shrink-0 text-center min-w-[74px]">
-                  ${formatShortDate(ev.date)} (${wk})
-                </div>
-                <div class="min-w-0">
-                  <div class="font-bold text-slate-900 text-sm sm:text-base truncate">
-                    ${escapeHtml(ev.customer.name)}
-                    ${ev.customer.scale ? `<span class="ml-1.5 text-xs font-normal text-slate-500">${escapeHtml(ev.customer.scale)}</span>` : ''}
-                  </div>
-                  <div class="text-xs text-slate-500 truncate mt-0.5">
-                    第 ${ev.batchIndex} 批・入雞：${escapeHtml(formatMultiShortDates(ev.batch.inDates))}（${ev.customer.raisingDays}天）${ev.splitLabel ? '・' + ev.splitLabel : ''}
-                  </div>
-                </div>
-              </div>
-              <div class="shrink-0">${statusBadge}</div>
-            </button>`;
         }).join('');
       }
 
-      // 統一重新渲染所有區域
       function renderAll() {
         updateStats();
         updateMonthFilterOptions();
         renderTable();
-        if (activeView === 'calendar') {
+        if (currentView === 'calendar') {
           renderCalendar();
         }
       }
 
-      // ==================== 唯讀詳情視窗（含開啟導航與分享地標） ====================
+      // ==================== 唯讀詳情視窗（有連結才顯示地圖與分享按鈕） ====================
 
       function openDetailModal(custId, highlightBatchId = null) {
         const c = customers.find(x => x.id === custId);
@@ -1593,18 +1737,46 @@ function jsonResponse_(obj) {
         els.detailTitle.textContent = c.name;
         els.detailSubtitle.textContent = `序號 #${c.seq || '—'} ・ 飼養天數 ${c.raisingDays} 天`;
 
-        const targetMapUrl = c.mapUrl
-          ? c.mapUrl
-          : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.name)}`;
+        const savedMapUrl = (c.mapUrl || '').trim();
+        const uncleanedCount = getUncleanedStreak(c);
+
+        const contactHtml = c.contact
+          ? (/^[0-9+\-\s()]{7,}$/.test(c.contact.trim())
+              ? `<a href="tel:${escapeHtml(c.contact.replace(/[^0-9+]/g, ''))}" class="text-sm font-bold text-emerald-700 hover:underline mt-0.5 block truncate">${escapeHtml(c.contact)}</a>`
+              : `<div class="text-sm font-bold text-slate-800 mt-0.5 truncate">${escapeHtml(c.contact)}</div>`)
+          : `<div class="text-sm font-bold text-slate-800 mt-0.5 truncate">未填寫</div>`;
+
+        const mapActionsHtml = savedMapUrl
+          ? `
+          <div class="grid grid-cols-2 gap-2.5">
+            <a href="${escapeHtml(savedMapUrl)}" target="_blank" rel="noopener noreferrer"
+              class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs sm:text-sm font-semibold transition">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+              <span>開啟地圖導航</span>
+            </a>
+            <button type="button" id="btnShareMapLocation"
+              data-cust-name="${escapeHtml(c.name)}"
+              data-map-url="${escapeHtml(savedMapUrl)}"
+              class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs sm:text-sm font-semibold transition">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+              </svg>
+              <span>分享地標</span>
+            </button>
+          </div>`
+          : '';
 
         const batchesHtml = (c.batches || []).length === 0
           ? `<div class="p-3 rounded-xl bg-slate-50 text-xs text-slate-400 text-center">尚無飼養批次紀錄</div>`
           : c.batches.map((b, idx) => {
               const isHighlight = highlightBatchId && b.id === highlightBatchId;
-              const isConf = b.status === 'confirmed';
-              const badge = isConf
-                ? `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-xs font-semibold">已確認</span>`
-                : `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-semibold">預估排程</span>`;
+              const needClean = isBatchNeedClean(b);
+              const badge = needClean
+                ? `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-xs font-semibold">需要清理</span>`
+                : `<span class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 text-xs font-semibold">不需要清理</span>`;
               return `
                 <div class="p-3.5 rounded-xl border ${isHighlight ? 'border-emerald-400 bg-emerald-50/40' : 'border-slate-200 bg-white'} space-y-1.5">
                   <div class="flex items-center justify-between">
@@ -1622,36 +1794,22 @@ function jsonResponse_(obj) {
             }).join('');
 
         els.detailBody.innerHTML = `
-          <div class="grid grid-cols-2 gap-2.5">
+          <div class="grid grid-cols-3 gap-2">
             <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
               <div class="text-[11px] text-slate-400 font-medium">規模</div>
-              <div class="text-sm font-bold text-slate-800 mt-0.5">${escapeHtml(c.scale || '未填寫')}</div>
+              <div class="text-sm font-bold text-slate-800 mt-0.5 truncate">${escapeHtml(c.scale || '未填寫')}</div>
             </div>
             <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
               <div class="text-[11px] text-slate-400 font-medium">聯絡方式</div>
-              <div class="text-sm font-bold text-slate-800 mt-0.5">${escapeHtml(c.contact || '未填寫')}</div>
+              ${contactHtml}
+            </div>
+            <div class="p-3 rounded-xl ${uncleanedCount > 0 ? 'bg-orange-50 border-orange-200' : 'bg-slate-50 border-slate-100'} border">
+              <div class="text-[11px] ${uncleanedCount > 0 ? 'text-orange-700' : 'text-slate-400'} font-medium">累積未清理</div>
+              <div class="text-sm font-bold ${uncleanedCount > 0 ? 'text-orange-700' : 'text-slate-800'} mt-0.5">${uncleanedCount} 次</div>
             </div>
           </div>
 
-          <div class="grid grid-cols-2 gap-2.5">
-            <a href="${escapeHtml(targetMapUrl)}" target="_blank" rel="noopener noreferrer"
-              class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs sm:text-sm font-semibold transition">
-              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-              </svg>
-              <span>開啟地圖導航</span>
-            </a>
-            <button type="button" id="btnShareMapLocation"
-              data-cust-name="${escapeHtml(c.name)}"
-              data-map-url="${escapeHtml(targetMapUrl)}"
-              class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs sm:text-sm font-semibold transition">
-              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
-              </svg>
-              <span>分享地標</span>
-            </button>
-          </div>
+          ${mapActionsHtml}
 
           <div class="space-y-2 max-h-60 overflow-y-auto pr-0.5">
             ${batchesHtml}
@@ -1685,13 +1843,14 @@ function jsonResponse_(obj) {
       // ==================== 批次新增 / 編輯視窗（多天入雞＋自動預估＋分批抓雞） ====================
 
       function setBatchStatusUI(status) {
-        batchFormStatus = status;
-        if (status === 'estimated') {
-          els.btnStatusEst.className = 'py-2 px-3 rounded-xl border-2 border-amber-500 bg-amber-50 text-amber-800 text-xs sm:text-sm font-semibold transition';
+        const normalized = status === 'no_clean' ? 'no_clean' : 'need_clean';
+        batchFormStatus = normalized;
+        if (normalized === 'need_clean') {
+          els.btnStatusEst.className = 'py-2 px-3 rounded-xl border-2 border-rose-600 bg-rose-50 text-rose-700 text-xs sm:text-sm font-semibold transition';
           els.btnStatusConfirmed.className = 'py-2 px-3 rounded-xl border-2 border-slate-200 bg-white text-slate-500 hover:bg-slate-50 text-xs sm:text-sm font-medium transition';
         } else {
           els.btnStatusEst.className = 'py-2 px-3 rounded-xl border-2 border-slate-200 bg-white text-slate-500 hover:bg-slate-50 text-xs sm:text-sm font-medium transition';
-          els.btnStatusConfirmed.className = 'py-2 px-3 rounded-xl border-2 border-rose-600 bg-rose-50 text-rose-700 text-xs sm:text-sm font-semibold transition';
+          els.btnStatusConfirmed.className = 'py-2 px-3 rounded-xl border-2 border-slate-600 bg-slate-100 text-slate-800 text-xs sm:text-sm font-semibold transition';
         }
       }
 
@@ -1773,7 +1932,7 @@ function jsonResponse_(obj) {
           (b.catchDates && b.catchDates.length ? b.catchDates : ['']).forEach((d, i) => {
             createDateRow(els.catchDatesContainer, d, 'catch', i > 0);
           });
-          setBatchStatusUI(b.status || 'estimated');
+          setBatchStatusUI(isBatchNeedClean(b) ? 'need_clean' : 'no_clean');
           els.batchNote.value = b.note || '';
           els.btnDeleteBatch.classList.remove('hidden');
         } else {
@@ -1783,7 +1942,7 @@ function jsonResponse_(obj) {
           createDateRow(els.inDatesContainer, todayStr, 'in', false);
           createDateRow(els.catchDatesContainer, addDays(todayStr, c.raisingDays || 35), 'catch', false);
           autoEstimateCatchDate();
-          setBatchStatusUI('estimated');
+          setBatchStatusUI('need_clean');
           els.batchNote.value = '';
           els.btnDeleteBatch.classList.add('hidden');
         }
@@ -1804,6 +1963,7 @@ function jsonResponse_(obj) {
           els.custContact.value = c.contact || '';
           els.custScale.value = c.scale || '';
           els.custMapUrl.value = c.mapUrl || '';
+          els.custBaseUncleaned.value = Number(c.baseUncleaned) || 0;
           els.btnDeleteCustomer.classList.remove('hidden');
         } else {
           els.customerModalTitle.textContent = '新增客戶基本資料';
@@ -1813,6 +1973,7 @@ function jsonResponse_(obj) {
           els.custContact.value = '';
           els.custScale.value = '';
           els.custMapUrl.value = '';
+          els.custBaseUncleaned.value = 0;
           els.btnDeleteCustomer.classList.add('hidden');
         }
         openModal(els.customerModal);
@@ -1827,13 +1988,13 @@ function jsonResponse_(obj) {
           showToast('目前沒有可匯出的資料', 'error');
           return;
         }
-        let maxBatches = 1;
+        let maxBatches = 2;
         list.forEach(c => {
           if (c.batches && c.batches.length > maxBatches) maxBatches = c.batches.length;
         });
 
-        const headers = ['序號', '客戶名稱', '聯絡方式', '規模', '地點(google連結)', '飼養天數'];
-        for (let i = 1; i <= maxBatches; i++) {
+        const headers = ['序號', '客戶名稱', '聯絡方式', '規模', '地點(google連結)', '飼養天數', '第1次入雞', '第1次抓雞', '累積沒清'];
+        for (let i = 2; i <= maxBatches; i++) {
           headers.push(`第${i}次入雞`, `第${i}次抓雞`);
         }
 
@@ -1844,8 +2005,20 @@ function jsonResponse_(obj) {
 
         const rows = [headers.map(esc).join(',')];
         list.forEach((c, idx) => {
-          const row = [c.seq || idx + 1, c.name, c.contact || '', c.scale || '', c.mapUrl || '', c.raisingDays || 35];
-          for (let i = 0; i < maxBatches; i++) {
+          const b0 = (c.batches || [])[0];
+          const uncleaned = getUncleanedStreak(c);
+          const row = [
+            c.seq || idx + 1,
+            c.name,
+            c.contact || '',
+            c.scale || '',
+            c.mapUrl || '',
+            c.raisingDays || 35,
+            b0 ? (b0.inDates || []).join(', ') : '',
+            b0 ? (b0.catchDates || []).join(', ') : '',
+            uncleaned > 0 ? uncleaned : '',
+          ];
+          for (let i = 1; i < maxBatches; i++) {
             const b = (c.batches || [])[i];
             row.push(b ? (b.inDates || []).join(', ') : '');
             row.push(b ? (b.catchDates || []).join(', ') : '');
@@ -1968,27 +2141,49 @@ function jsonResponse_(obj) {
         document.getElementById('btnPrevMonth').addEventListener('click', () => {
           calMonth--;
           if (calMonth < 0) { calMonth = 11; calYear--; }
+          selectedCalDate = null;
           renderCalendar();
         });
         document.getElementById('btnNextMonth').addEventListener('click', () => {
           calMonth++;
           if (calMonth > 11) { calMonth = 0; calYear++; }
+          selectedCalDate = null;
           renderCalendar();
         });
         document.getElementById('btnCalToday').addEventListener('click', () => {
           const now = new Date();
           calYear = now.getFullYear();
           calMonth = now.getMonth();
+          selectedCalDate = null;
           renderCalendar();
         });
 
-        const handleCalItemClick = (e) => {
+        els.btnShowAllMonth.addEventListener('click', () => {
+          selectedCalDate = null;
+          renderCalendar();
+        });
+
+        // 精簡月曆點擊日期：切換選中當日／取消選中回到整月時間軸
+        els.calGrid.addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-cal-select-date]');
+          if (!btn) return;
+          const dateStr = btn.dataset.calSelectDate;
+          selectedCalDate = selectedCalDate === dateStr ? null : dateStr;
+          renderCalendar();
+        });
+
+        // 下方排程時間軸點擊卡片查看客戶詳情，或點擊清除篩選
+        els.calListBody.addEventListener('click', (e) => {
+          const clearBtn = e.target.closest('button[data-cal-clear-date]');
+          if (clearBtn) {
+            selectedCalDate = null;
+            renderCalendar();
+            return;
+          }
           const btn = e.target.closest('button[data-cal-cust]');
           if (!btn) return;
           openDetailModal(btn.dataset.calCust, btn.dataset.calBatch);
-        };
-        els.calGrid.addEventListener('click', handleCalItemClick);
-        els.calListBody.addEventListener('click', handleCalItemClick);
+        });
 
         // 批次表單事件
         els.batchRaisingDays.addEventListener('change', () => {
@@ -2008,8 +2203,8 @@ function jsonResponse_(obj) {
           const nextDay = existing.length > 0 ? addDays(existing[existing.length - 1], 1) : toYMD(new Date());
           createDateRow(els.catchDatesContainer, nextDay, 'catch', true);
         });
-        els.btnStatusEst.addEventListener('click', () => setBatchStatusUI('estimated'));
-        els.btnStatusConfirmed.addEventListener('click', () => setBatchStatusUI('confirmed'));
+        els.btnStatusEst.addEventListener('click', () => setBatchStatusUI('need_clean'));
+        els.btnStatusConfirmed.addEventListener('click', () => setBatchStatusUI('no_clean'));
 
         els.batchForm.addEventListener('submit', (e) => {
           e.preventDefault();
@@ -2075,6 +2270,7 @@ function jsonResponse_(obj) {
           const contact = els.custContact.value.trim();
           const scale = els.custScale.value.trim();
           const mapUrl = els.custMapUrl.value.trim();
+          const baseUncleaned = Math.max(0, parseInt(els.custBaseUncleaned.value, 10) || 0);
 
           if (!name) {
             showToast('請輸入客戶名稱', 'error');
@@ -2089,6 +2285,7 @@ function jsonResponse_(obj) {
               c.contact = contact;
               c.scale = scale;
               c.mapUrl = mapUrl;
+              c.baseUncleaned = baseUncleaned;
             }
             showToast(`已更新客戶「${name}」`);
           } else {
@@ -2101,6 +2298,7 @@ function jsonResponse_(obj) {
               contact,
               scale,
               mapUrl,
+              baseUncleaned,
               batches: [],
             });
             showToast(`已新增客戶「${name}」`);
