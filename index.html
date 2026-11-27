@@ -230,14 +230,23 @@
         <div class="overflow-x-auto w-full">
           <table class="w-full border-collapse text-left">
             <thead>
-              <tr class="bg-slate-50/90 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                <th class="sticky left-0 z-20 bg-slate-50 px-3 sm:px-4 py-3 min-w-[185px] sm:min-w-[260px] border-r border-slate-200 shadow-[2px_0_6px_-2px_rgba(0,0,0,0.06)]">
-                  基本資料（序號／客戶／天數）
+              <tr class="bg-slate-50/90 border-b border-slate-200 text-xs font-semibold text-slate-500 tracking-wider">
+                <th class="sticky left-0 z-20 bg-slate-50 px-2.5 sm:px-4 py-3 min-w-[84px] sm:min-w-[120px] border-r border-slate-200 shadow-[2px_0_6px_-2px_rgba(0,0,0,0.06)] whitespace-nowrap">
+                  客戶名稱
                 </th>
-                <th class="px-3 sm:px-4 py-3 min-w-[320px]">
-                  飼養批次紀錄（入雞 → 抓雞）
+                <th class="px-1.5 sm:px-3 py-3 text-center text-blue-700 min-w-[68px] sm:min-w-[96px] border-r border-slate-100 whitespace-nowrap">
+                  入雞
                 </th>
-                <th class="editor-only hidden px-3 sm:px-4 py-3 text-right min-w-[120px] whitespace-nowrap">
+                <th class="px-1.5 sm:px-3 py-3 text-center text-rose-600 min-w-[68px] sm:min-w-[96px] border-r border-slate-200 whitespace-nowrap">
+                  抓雞
+                </th>
+                <th class="px-1.5 sm:px-3 py-3 text-center text-blue-700 min-w-[68px] sm:min-w-[96px] border-r border-slate-100 whitespace-nowrap">
+                  入雞
+                </th>
+                <th class="px-1.5 sm:px-3 py-3 text-center text-rose-600 min-w-[68px] sm:min-w-[96px] whitespace-nowrap">
+                  抓雞
+                </th>
+                <th class="editor-only hidden px-2.5 sm:px-4 py-3 text-right min-w-[96px] border-l border-slate-200 whitespace-nowrap">
                   操作
                 </th>
               </tr>
@@ -1349,90 +1358,75 @@ function jsonResponse_(obj) {
         }
         els.emptyState.classList.add('hidden');
 
-        els.tableBody.innerHTML = list.map((c, idx) => {
-          const mapBtn = c.mapUrl
-            ? `<a href="${escapeHtml(c.mapUrl)}" target="_blank" rel="noopener noreferrer"
-                 class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 transition"
-                 title="開啟 Google 地圖">
-                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                   <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                   <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                 </svg>
-               </a>`
-            : '';
+        els.tableBody.innerHTML = list.map((c) => {
+          // 僅取最近兩批，將最新一批固定放在最右側兩格
+          const allBatches = c.batches || [];
+          const prevBatch = allBatches.length >= 2 ? allBatches[allBatches.length - 2] : null;
+          const latestBatch = allBatches.length >= 1 ? allBatches[allBatches.length - 1] : null;
 
-          const scaleBadge = c.scale
-            ? `<span class="px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[11px] font-medium">${escapeHtml(c.scale)}</span>`
-            : '';
+          // 產生單一批次的「入雞／抓雞」兩格儲存格
+          const renderBatchCells = (b, hasRightDivider) => {
+            const catchBorder = hasRightDivider ? 'border-r border-slate-200' : '';
+            if (!b) {
+              return `
+                <td class="px-1.5 sm:px-3 py-2.5 text-center border-r border-slate-100 align-middle">
+                  <span class="text-xs text-slate-200">—</span>
+                </td>
+                <td class="px-1.5 sm:px-3 py-2.5 text-center ${catchBorder} align-middle">
+                  <span class="text-xs text-slate-200">—</span>
+                </td>`;
+            }
 
-          const batchesHtml = (c.batches && c.batches.length > 0)
-            ? c.batches.map((b, bIdx) => {
-                const isConfirmed = b.status === 'confirmed';
-                const catchBadgeClass = isConfirmed
-                  ? 'bg-rose-600 text-white border-rose-600'
-                  : 'bg-amber-50 text-amber-800 border-amber-400 border-dashed';
-                const statusLabel = isConfirmed ? '已確認' : '預估';
+            const isConfirmed = b.status === 'confirmed';
+            const catchBadgeClass = isConfirmed
+              ? 'bg-rose-600 text-white border-rose-600'
+              : 'bg-amber-50 text-amber-800 border-amber-400 border-dashed';
+            const statusLabel = isConfirmed ? '已確認' : '預估';
 
-                return `
-                  <button type="button"
-                    data-action="click-batch"
-                    data-cust-id="${c.id}"
-                    data-batch-id="${b.id}"
-                    class="flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:border-emerald-400 hover:shadow-xs transition text-left shrink-0 active:scale-[0.98]">
-                    <span class="text-[11px] font-bold text-slate-400 shrink-0">第${bIdx + 1}次</span>
-                    <div class="flex items-center gap-1.5">
-                      <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 text-xs font-semibold whitespace-nowrap">
-                        <span class="text-[10px] opacity-75">入</span>
-                        ${escapeHtml(formatMultiShortDates(b.inDates))}
-                      </span>
-                      <span class="text-slate-300 text-xs">→</span>
-                      <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border text-xs font-semibold whitespace-nowrap ${catchBadgeClass}" title="${statusLabel}">
-                        <span class="text-[10px] opacity-85">抓</span>
-                        ${escapeHtml(formatMultiShortDates(b.catchDates))}
-                      </span>
-                    </div>
-                  </button>`;
-              }).join('')
-            : `<span class="text-xs text-slate-400 italic">尚無飼養批次紀錄</span>`;
+            return `
+              <td class="px-1.5 sm:px-3 py-2.5 text-center border-r border-slate-100 align-middle">
+                <button type="button"
+                  data-action="click-batch"
+                  data-cust-id="${c.id}"
+                  data-batch-id="${b.id}"
+                  class="inline-flex items-center justify-center px-2 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[11px] sm:text-xs font-semibold leading-tight transition active:scale-95">
+                  ${escapeHtml(formatMultiShortDates(b.inDates))}
+                </button>
+              </td>
+              <td class="px-1.5 sm:px-3 py-2.5 text-center ${catchBorder} align-middle">
+                <button type="button"
+                  data-action="click-batch"
+                  data-cust-id="${c.id}"
+                  data-batch-id="${b.id}"
+                  title="${statusLabel}"
+                  class="inline-flex items-center justify-center px-2 py-1 rounded-lg border text-[11px] sm:text-xs font-semibold leading-tight transition active:scale-95 ${catchBadgeClass}">
+                  ${escapeHtml(formatMultiShortDates(b.catchDates))}
+                </button>
+              </td>`;
+          };
 
           return `
             <tr class="group hover:bg-slate-50/80 transition">
-              <!-- Sticky 左側基本資料 -->
-              <td class="sticky left-0 z-10 bg-white group-hover:bg-slate-50 px-3 sm:px-4 py-3 border-r border-slate-200 shadow-[2px_0_6px_-2px_rgba(0,0,0,0.06)] align-middle">
-                <div class="flex items-start gap-2">
-                  <span class="text-xs font-semibold text-slate-400 w-5 text-right shrink-0 mt-0.5">${c.seq || idx + 1}</span>
-                  <div class="min-w-0 flex-1">
-                    <div class="flex items-center gap-1.5 flex-wrap">
-                      <button type="button"
-                        data-action="click-customer"
-                        data-cust-id="${c.id}"
-                        class="font-bold text-slate-900 hover:text-emerald-700 text-sm sm:text-base text-left transition">
-                        ${escapeHtml(c.name)}
-                      </button>
-                      <span class="px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-semibold">
-                        ${c.raisingDays || 35}天
-                      </span>
-                      ${scaleBadge}
-                      ${mapBtn}
-                    </div>
-                    ${c.contact ? `<div class="text-[11px] text-slate-400 mt-0.5 truncate">${escapeHtml(c.contact)}</div>` : ''}
-                  </div>
-                </div>
+              <!-- Sticky 左側僅顯示客戶名稱 -->
+              <td class="sticky left-0 z-10 bg-white group-hover:bg-slate-50 px-2.5 sm:px-4 py-2.5 border-r border-slate-200 shadow-[2px_0_6px_-2px_rgba(0,0,0,0.06)] align-middle whitespace-nowrap">
+                <button type="button"
+                  data-action="click-customer"
+                  data-cust-id="${c.id}"
+                  class="font-bold text-slate-900 hover:text-emerald-700 text-sm sm:text-base text-left transition">
+                  ${escapeHtml(c.name)}
+                </button>
               </td>
 
-              <!-- 中間飼養批次卡片 -->
-              <td class="px-3 sm:px-4 py-3 align-middle">
-                <div class="flex items-center gap-2 flex-nowrap">
-                  ${batchesHtml}
-                </div>
-              </td>
+              <!-- 前一批（入雞、抓雞）與最新一批（入雞、抓雞）共四格 -->
+              ${renderBatchCells(prevBatch, true)}
+              ${renderBatchCells(latestBatch, false)}
 
               <!-- 右側新增批次按鈕（僅編輯模式顯示） -->
-              <td class="editor-only ${isEditor ? '' : 'hidden'} px-3 sm:px-4 py-3 align-middle text-right whitespace-nowrap">
+              <td class="editor-only ${isEditor ? '' : 'hidden'} px-2.5 sm:px-4 py-2.5 border-l border-slate-200 align-middle text-right whitespace-nowrap">
                 <button type="button"
                   data-action="add-batch"
                   data-cust-id="${c.id}"
-                  class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold transition active:scale-95">
+                  class="px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold transition active:scale-95">
                   ＋ 新增入雞
                 </button>
               </td>
