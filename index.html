@@ -1532,4 +1532,733 @@ function jsonResponse_(obj) {
             </div>`;
         }
         els.calGrid.innerHTML = gridHtml;
-// ... existing code ... -->
+
+        // 渲染本月抓雞排程清單
+        els.calListTitle.textContent = `${calYear} 年 ${calMonth + 1} 月抓雞排程清單（共 ${events.length} 場）`;
+        if (events.length === 0) {
+          els.calListBody.innerHTML = `<div class="p-6 text-center text-sm text-slate-400">本月尚無抓雞排程</div>`;
+          return;
+        }
+
+        const weekdays = ['日', '一', '二', '三', '四', '五', '六'];
+        els.calListBody.innerHTML = events.map(ev => {
+          const parts = ev.date.split('-').map(Number);
+          const dObj = new Date(parts[0], parts[1] - 1, parts[2]);
+          const wk = weekdays[dObj.getDay()];
+          const isConf = ev.batch.status === 'confirmed';
+          const statusBadge = isConf
+            ? `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-xs font-semibold">已確認</span>`
+            : `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-semibold">預估</span>`;
+
+          return `
+            <button type="button"
+              data-cal-cust="${ev.customer.id}"
+              data-cal-batch="${ev.batch.id}"
+              class="w-full px-4 py-3 hover:bg-slate-50 flex items-center justify-between gap-3 text-left transition">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="px-2.5 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-bold text-xs sm:text-sm shrink-0 text-center min-w-[74px]">
+                  ${formatShortDate(ev.date)} (${wk})
+                </div>
+                <div class="min-w-0">
+                  <div class="font-bold text-slate-900 text-sm sm:text-base truncate">
+                    ${escapeHtml(ev.customer.name)}
+                    ${ev.customer.scale ? `<span class="ml-1.5 text-xs font-normal text-slate-500">${escapeHtml(ev.customer.scale)}</span>` : ''}
+                  </div>
+                  <div class="text-xs text-slate-500 truncate mt-0.5">
+                    第 ${ev.batchIndex} 批・入雞：${escapeHtml(formatMultiShortDates(ev.batch.inDates))}（${ev.customer.raisingDays}天）${ev.splitLabel ? '・' + ev.splitLabel : ''}
+                  </div>
+                </div>
+              </div>
+              <div class="shrink-0">${statusBadge}</div>
+            </button>`;
+        }).join('');
+      }
+
+      // 統一重新渲染所有區域
+      function renderAll() {
+        updateStats();
+        updateMonthFilterOptions();
+        renderTable();
+        if (activeView === 'calendar') {
+          renderCalendar();
+        }
+      }
+
+      // ==================== 唯讀詳情視窗（含開啟導航與分享地標） ====================
+
+      function openDetailModal(custId, highlightBatchId = null) {
+        const c = customers.find(x => x.id === custId);
+        if (!c) return;
+
+        els.detailTitle.textContent = c.name;
+        els.detailSubtitle.textContent = `序號 #${c.seq || '—'} ・ 飼養天數 ${c.raisingDays} 天`;
+
+        const targetMapUrl = c.mapUrl
+          ? c.mapUrl
+          : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.name)}`;
+
+        const batchesHtml = (c.batches || []).length === 0
+          ? `<div class="p-3 rounded-xl bg-slate-50 text-xs text-slate-400 text-center">尚無飼養批次紀錄</div>`
+          : c.batches.map((b, idx) => {
+              const isHighlight = highlightBatchId && b.id === highlightBatchId;
+              const isConf = b.status === 'confirmed';
+              const badge = isConf
+                ? `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-xs font-semibold">已確認</span>`
+                : `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-semibold">預估排程</span>`;
+              return `
+                <div class="p-3.5 rounded-xl border ${isHighlight ? 'border-emerald-400 bg-emerald-50/40' : 'border-slate-200 bg-white'} space-y-1.5">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-slate-700">第 ${idx + 1} 次飼養紀錄</span>
+                    ${badge}
+                  </div>
+                  <div class="text-xs sm:text-sm text-slate-700">
+                    <span class="font-semibold text-blue-700">入雞日期：</span>${escapeHtml((b.inDates || []).join('、') || '—')}
+                  </div>
+                  <div class="text-xs sm:text-sm text-slate-700">
+                    <span class="font-semibold text-rose-600">抓雞日期：</span>${escapeHtml((b.catchDates || []).join('、') || '—')}
+                  </div>
+                  ${b.note ? `<div class="text-xs text-slate-500 pt-1 border-t border-slate-100">備註：${escapeHtml(b.note)}</div>` : ''}
+                </div>`;
+            }).join('');
+
+        els.detailBody.innerHTML = `
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+              <div class="text-[11px] text-slate-400 font-medium">規模</div>
+              <div class="text-sm font-bold text-slate-800 mt-0.5">${escapeHtml(c.scale || '未填寫')}</div>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+              <div class="text-[11px] text-slate-400 font-medium">聯絡方式</div>
+              <div class="text-sm font-bold text-slate-800 mt-0.5">${escapeHtml(c.contact || '未填寫')}</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <a href="${escapeHtml(targetMapUrl)}" target="_blank" rel="noopener noreferrer"
+              class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs sm:text-sm font-semibold transition">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+              <span>開啟地圖導航</span>
+            </a>
+            <button type="button" id="btnShareMapLocation"
+              data-cust-name="${escapeHtml(c.name)}"
+              data-map-url="${escapeHtml(targetMapUrl)}"
+              class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs sm:text-sm font-semibold transition">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+              </svg>
+              <span>分享地標</span>
+            </button>
+          </div>
+
+          <div class="space-y-2 max-h-60 overflow-y-auto pr-0.5">
+            ${batchesHtml}
+          </div>`;
+
+        const shareBtn = document.getElementById('btnShareMapLocation');
+        if (shareBtn) {
+          shareBtn.addEventListener('click', async () => {
+            const custName = shareBtn.dataset.custName;
+            const mapUrl = shareBtn.dataset.mapUrl;
+            const shareText = `【泰舜企業社】${custName} 地標位置`;
+            if (navigator.share) {
+              try {
+                await navigator.share({ title: shareText, text: shareText, url: mapUrl });
+                return;
+              } catch (err) {
+                if (err && err.name === 'AbortError') return;
+              }
+            }
+            if (copyTextSafe(`${shareText}\n${mapUrl}`)) {
+              showToast('已複製地標連結，可直接貼上 LINE 分享');
+            } else {
+              showToast('無法複製，請手動開啟地圖分享', 'error');
+            }
+          });
+        }
+
+        openModal(els.detailModal);
+      }
+
+      // ==================== 批次新增 / 編輯視窗（多天入雞＋自動預估＋分批抓雞） ====================
+
+      function setBatchStatusUI(status) {
+        batchFormStatus = status;
+        if (status === 'estimated') {
+          els.btnStatusEst.className = 'py-2 px-3 rounded-xl border-2 border-amber-500 bg-amber-50 text-amber-800 text-xs sm:text-sm font-semibold transition';
+          els.btnStatusConfirmed.className = 'py-2 px-3 rounded-xl border-2 border-slate-200 bg-white text-slate-500 hover:bg-slate-50 text-xs sm:text-sm font-medium transition';
+        } else {
+          els.btnStatusEst.className = 'py-2 px-3 rounded-xl border-2 border-slate-200 bg-white text-slate-500 hover:bg-slate-50 text-xs sm:text-sm font-medium transition';
+          els.btnStatusConfirmed.className = 'py-2 px-3 rounded-xl border-2 border-rose-600 bg-rose-50 text-rose-700 text-xs sm:text-sm font-semibold transition';
+        }
+      }
+
+      function createDateRow(container, value, type, canRemove = true) {
+        const row = document.createElement('div');
+        row.className = 'flex items-center gap-2';
+        row.innerHTML = `
+          <input type="date" value="${escapeHtml(value || '')}" required
+            class="date-input-${type} flex-1 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 text-sm" />
+          ${canRemove ? `<button type="button" class="btn-remove-date p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="移除此日期">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>` : ''}`;
+
+        const input = row.querySelector('input');
+        if (type === 'in') {
+          input.addEventListener('change', () => {
+            // 僅在「新增模式」或點擊第一天入雞且抓雞尚未手動分批時自動預估
+            if (!els.batchId.value) {
+              autoEstimateCatchDate();
+            }
+          });
+        }
+
+        const rmBtn = row.querySelector('.btn-remove-date');
+        if (rmBtn) {
+          rmBtn.addEventListener('click', () => {
+            row.remove();
+            if (!els.batchId.value && type === 'in') {
+              autoEstimateCatchDate();
+            }
+          });
+        }
+        container.appendChild(row);
+      }
+
+      function getDatesFromContainer(container, type) {
+        return Array.from(container.querySelectorAll(`.date-input-${type}`))
+          .map(inp => inp.value)
+          .filter(Boolean);
+      }
+
+      function autoEstimateCatchDate() {
+        const inDates = getDatesFromContainer(els.inDatesContainer, 'in').sort();
+        const days = parseInt(els.batchRaisingDays.value, 10) || 35;
+        if (inDates.length === 0) return;
+
+        const estCatch = addDays(inDates[0], days);
+        const catchInputs = els.catchDatesContainer.querySelectorAll('.date-input-catch');
+        if (catchInputs.length > 0) {
+          catchInputs[0].value = estCatch;
+        } else {
+          createDateRow(els.catchDatesContainer, estCatch, 'catch', false);
+        }
+        els.autoCalcHint.textContent = `已依第一天入雞（${inDates[0]}）＋ ${days} 天，自動預估抓雞日為 ${estCatch}（可隨時手動修改）`;
+        els.autoCalcHint.classList.remove('hidden');
+      }
+
+      function openBatchModal(custId, batchId = null) {
+        const c = customers.find(x => x.id === custId);
+        if (!c) return;
+
+        els.batchCustomerId.value = c.id;
+        els.batchId.value = batchId || '';
+        els.batchRaisingDays.value = c.raisingDays || 35;
+        els.inDatesContainer.innerHTML = '';
+        els.catchDatesContainer.innerHTML = '';
+        els.autoCalcHint.classList.add('hidden');
+
+        if (batchId) {
+          const b = (c.batches || []).find(x => x.id === batchId);
+          if (!b) return;
+          els.batchModalTitle.textContent = '編輯飼養批次';
+          els.batchModalSubtitle.textContent = `客戶：${c.name}（預設飼養 ${c.raisingDays} 天）`;
+          (b.inDates && b.inDates.length ? b.inDates : ['']).forEach((d, i) => {
+            createDateRow(els.inDatesContainer, d, 'in', i > 0);
+          });
+          (b.catchDates && b.catchDates.length ? b.catchDates : ['']).forEach((d, i) => {
+            createDateRow(els.catchDatesContainer, d, 'catch', i > 0);
+          });
+          setBatchStatusUI(b.status || 'estimated');
+          els.batchNote.value = b.note || '';
+          els.btnDeleteBatch.classList.remove('hidden');
+        } else {
+          els.batchModalTitle.textContent = '新增入雞與預估抓雞';
+          els.batchModalSubtitle.textContent = `客戶：${c.name}（預設飼養 ${c.raisingDays} 天）`;
+          const todayStr = toYMD(new Date());
+          createDateRow(els.inDatesContainer, todayStr, 'in', false);
+          createDateRow(els.catchDatesContainer, addDays(todayStr, c.raisingDays || 35), 'catch', false);
+          autoEstimateCatchDate();
+          setBatchStatusUI('estimated');
+          els.batchNote.value = '';
+          els.btnDeleteBatch.classList.add('hidden');
+        }
+
+        openModal(els.batchModal);
+      }
+
+      // ==================== 客戶基本資料新增 / 編輯視窗 ====================
+
+      function openCustomerModal(custId = null) {
+        if (custId) {
+          const c = customers.find(x => x.id === custId);
+          if (!c) return;
+          els.customerModalTitle.textContent = '編輯客戶基本資料';
+          els.custId.value = c.id;
+          els.custName.value = c.name;
+          els.custRaisingDays.value = c.raisingDays || 35;
+          els.custContact.value = c.contact || '';
+          els.custScale.value = c.scale || '';
+          els.custMapUrl.value = c.mapUrl || '';
+          els.btnDeleteCustomer.classList.remove('hidden');
+        } else {
+          els.customerModalTitle.textContent = '新增客戶基本資料';
+          els.custId.value = '';
+          els.custName.value = '';
+          els.custRaisingDays.value = 35;
+          els.custContact.value = '';
+          els.custScale.value = '';
+          els.custMapUrl.value = '';
+          els.btnDeleteCustomer.classList.add('hidden');
+        }
+        openModal(els.customerModal);
+        setTimeout(() => els.custName.focus(), 60);
+      }
+
+      // ==================== 匯出 Excel (CSV) 與 JSON 備份 ====================
+
+      function exportCsv() {
+        const list = getFilteredSortedCustomers();
+        if (list.length === 0) {
+          showToast('目前沒有可匯出的資料', 'error');
+          return;
+        }
+        let maxBatches = 1;
+        list.forEach(c => {
+          if (c.batches && c.batches.length > maxBatches) maxBatches = c.batches.length;
+        });
+
+        const headers = ['序號', '客戶名稱', '聯絡方式', '規模', '地點(google連結)', '飼養天數'];
+        for (let i = 1; i <= maxBatches; i++) {
+          headers.push(`第${i}次入雞`, `第${i}次抓雞`);
+        }
+
+        const esc = v => {
+          const s = String(v ?? '');
+          return (s.includes(',') || s.includes('"') || s.includes('\n')) ? `"${s.replace(/"/g, '""')}"` : s;
+        };
+
+        const rows = [headers.map(esc).join(',')];
+        list.forEach((c, idx) => {
+          const row = [c.seq || idx + 1, c.name, c.contact || '', c.scale || '', c.mapUrl || '', c.raisingDays || 35];
+          for (let i = 0; i < maxBatches; i++) {
+            const b = (c.batches || [])[i];
+            row.push(b ? (b.inDates || []).join(', ') : '');
+            row.push(b ? (b.catchDates || []).join(', ') : '');
+          }
+          rows.push(row.map(esc).join(','));
+        });
+
+        const blob = new Blob(['\uFEFF' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `泰舜企業社_客戶飼養紀錄_${toYMD(new Date())}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('已匯出 Excel (CSV) 檔案');
+      }
+
+      function exportJson() {
+        const blob = new Blob([JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), customers }, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `泰舜企業社_備份_${toYMD(new Date())}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('已下載 JSON 備份檔');
+      }
+
+      // ==================== 事件綁定 ====================
+
+      function bindEvents() {
+        // 視圖切換
+        els.tabTable.addEventListener('click', () => switchView('table'));
+        els.tabCalendar.addEventListener('click', () => switchView('calendar'));
+
+        // 權限登入／鎖定
+        const handleAuthClick = () => {
+          if (isEditor) {
+            isEditor = false;
+            updateAuthUI();
+            renderTable();
+            showToast('已切換回唯讀查看模式', 'info');
+          } else {
+            els.authPinInput.value = '';
+            openModal(els.authModal);
+            setTimeout(() => els.authPinInput.focus(), 60);
+          }
+        };
+        els.btnAuthDesktop.addEventListener('click', handleAuthClick);
+        els.btnAuthMobile.addEventListener('click', handleAuthClick);
+
+        els.authForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const pin = els.authPinInput.value.trim();
+          if (pin === (config.editorPin || DEFAULT_EDITOR_PIN)) {
+            isEditor = true;
+            updateAuthUI();
+            renderTable();
+            closeModal(els.authModal);
+            showToast('已解鎖編輯者模式');
+          } else {
+            showToast('編輯密碼錯誤，請重新輸入', 'error');
+            els.authPinInput.select();
+          }
+        });
+
+        // 複製查看連結
+        els.btnCopyShareLink.addEventListener('click', () => {
+          const baseUrl = window.location.origin + window.location.pathname;
+          const shareUrl = config.gasUrl ? `${baseUrl}?gas=${encodeURIComponent(config.gasUrl)}` : baseUrl;
+          if (copyTextSafe(shareUrl)) {
+            showToast('已複製查看連結，可直接傳給同事');
+          } else {
+            showToast('複製失敗', 'error');
+          }
+        });
+
+        // 搜尋、排序、月份篩選
+        els.searchInput.addEventListener('input', (e) => {
+          filterState.search = e.target.value;
+          renderTable();
+        });
+        els.sortSelect.addEventListener('change', (e) => {
+          filterState.sort = e.target.value;
+          renderTable();
+        });
+        els.monthFilter.addEventListener('change', (e) => {
+          filterState.month = e.target.value;
+          renderTable();
+        });
+
+        // 新增客戶與匯出 CSV
+        document.getElementById('btnAddCustomer').addEventListener('click', () => openCustomerModal(null));
+        document.getElementById('btnExportCsv').addEventListener('click', exportCsv);
+
+        // 總表點擊事件委派
+        els.tableBody.addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-action]');
+          if (!btn) return;
+          const action = btn.dataset.action;
+          const custId = btn.dataset.custId;
+
+          if (action === 'click-customer') {
+            if (isEditor) openCustomerModal(custId);
+            else openDetailModal(custId);
+          } else if (action === 'click-batch') {
+            const batchId = btn.dataset.batchId;
+            if (isEditor) openBatchModal(custId, batchId);
+            else openDetailModal(custId, batchId);
+          } else if (action === 'add-batch') {
+            if (isEditor) openBatchModal(custId, null);
+          }
+        });
+
+        // 行事曆月份切換與唯讀點擊查看
+        document.getElementById('btnPrevMonth').addEventListener('click', () => {
+          calMonth--;
+          if (calMonth < 0) { calMonth = 11; calYear--; }
+          renderCalendar();
+        });
+        document.getElementById('btnNextMonth').addEventListener('click', () => {
+          calMonth++;
+          if (calMonth > 11) { calMonth = 0; calYear++; }
+          renderCalendar();
+        });
+        document.getElementById('btnCalToday').addEventListener('click', () => {
+          const now = new Date();
+          calYear = now.getFullYear();
+          calMonth = now.getMonth();
+          renderCalendar();
+        });
+
+        const handleCalItemClick = (e) => {
+          const btn = e.target.closest('button[data-cal-cust]');
+          if (!btn) return;
+          openDetailModal(btn.dataset.calCust, btn.dataset.calBatch);
+        };
+        els.calGrid.addEventListener('click', handleCalItemClick);
+        els.calListBody.addEventListener('click', handleCalItemClick);
+
+        // 批次表單事件
+        els.batchRaisingDays.addEventListener('change', () => {
+          if (!els.batchId.value) autoEstimateCatchDate();
+        });
+        document.getElementById('btnAddNextInDate').addEventListener('click', () => {
+          const existing = getDatesFromContainer(els.inDatesContainer, 'in');
+          const nextDay = existing.length > 0 ? addDays(existing[existing.length - 1], 1) : toYMD(new Date());
+          createDateRow(els.inDatesContainer, nextDay, 'in', true);
+        });
+        document.getElementById('btnAddCustomInDate').addEventListener('click', () => {
+          createDateRow(els.inDatesContainer, toYMD(new Date()), 'in', true);
+        });
+        document.getElementById('btnRecalcCatch').addEventListener('click', autoEstimateCatchDate);
+        document.getElementById('btnAddCatchDate').addEventListener('click', () => {
+          const existing = getDatesFromContainer(els.catchDatesContainer, 'catch');
+          const nextDay = existing.length > 0 ? addDays(existing[existing.length - 1], 1) : toYMD(new Date());
+          createDateRow(els.catchDatesContainer, nextDay, 'catch', true);
+        });
+        els.btnStatusEst.addEventListener('click', () => setBatchStatusUI('estimated'));
+        els.btnStatusConfirmed.addEventListener('click', () => setBatchStatusUI('confirmed'));
+
+        els.batchForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const custId = els.batchCustomerId.value;
+          const batchId = els.batchId.value;
+          const c = customers.find(x => x.id === custId);
+          if (!c) return;
+
+          const inDates = getDatesFromContainer(els.inDatesContainer, 'in').sort();
+          const catchDates = getDatesFromContainer(els.catchDatesContainer, 'catch').sort();
+          if (inDates.length === 0 || catchDates.length === 0) {
+            showToast('請至少填寫一個入雞日期與抓雞日期', 'error');
+            return;
+          }
+
+          if (batchId) {
+            const b = (c.batches || []).find(x => x.id === batchId);
+            if (b) {
+              b.inDates = inDates;
+              b.catchDates = catchDates;
+              b.status = batchFormStatus;
+              b.note = els.batchNote.value.trim();
+            }
+            showToast(`已更新「${c.name}」的飼養批次`);
+          } else {
+            if (!c.batches) c.batches = [];
+            c.batches.push({
+              id: uid('batch'),
+              inDates,
+              catchDates,
+              status: batchFormStatus,
+              note: els.batchNote.value.trim(),
+            });
+            showToast(`已新增「${c.name}」入雞與抓雞排程`);
+          }
+
+          closeModal(els.batchModal);
+          renderAll();
+          pushToCloud(true);
+        });
+
+        els.btnDeleteBatch.addEventListener('click', () => {
+          const custId = els.batchCustomerId.value;
+          const batchId = els.batchId.value;
+          const c = customers.find(x => x.id === custId);
+          if (!c) return;
+
+          askConfirm('刪除此飼養批次？', `確定要刪除「${c.name}」的這筆入雞／抓雞批次嗎？`, () => {
+            c.batches = (c.batches || []).filter(b => b.id !== batchId);
+            closeModal(els.batchModal);
+            renderAll();
+            pushToCloud(true);
+            showToast('已刪除飼養批次');
+          });
+        });
+
+        // 客戶基本資料表單事件
+        els.customerForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const custId = els.custId.value;
+          const name = els.custName.value.trim();
+          const days = parseInt(els.custRaisingDays.value, 10) || 35;
+          const contact = els.custContact.value.trim();
+          const scale = els.custScale.value.trim();
+          const mapUrl = els.custMapUrl.value.trim();
+
+          if (!name) {
+            showToast('請輸入客戶名稱', 'error');
+            return;
+          }
+
+          if (custId) {
+            const c = customers.find(x => x.id === custId);
+            if (c) {
+              c.name = name;
+              c.raisingDays = days;
+              c.contact = contact;
+              c.scale = scale;
+              c.mapUrl = mapUrl;
+            }
+            showToast(`已更新客戶「${name}」`);
+          } else {
+            const maxSeq = customers.reduce((m, x) => Math.max(m, x.seq || 0), 0);
+            customers.push({
+              id: uid('cust'),
+              seq: maxSeq + 1,
+              name,
+              raisingDays: days,
+              contact,
+              scale,
+              mapUrl,
+              batches: [],
+            });
+            showToast(`已新增客戶「${name}」`);
+          }
+
+          closeModal(els.customerModal);
+          renderAll();
+          pushToCloud(true);
+        });
+
+        els.btnDeleteCustomer.addEventListener('click', () => {
+          const custId = els.custId.value;
+          const c = customers.find(x => x.id === custId);
+          if (!c) return;
+
+          askConfirm('刪除客戶？', `確定要刪除客戶「${c.name}」及其所有飼養紀錄嗎？`, () => {
+            customers = customers.filter(x => x.id !== custId);
+            closeModal(els.customerModal);
+            renderAll();
+            pushToCloud(true);
+            showToast(`已刪除客戶「${c.name}」`);
+          });
+        });
+
+        // 雲端設定視窗事件
+        document.getElementById('btnCloudSync').addEventListener('click', () => {
+          els.gasUrlInput.value = config.gasUrl || '';
+          els.gasCodePreview.textContent = GAS_SCRIPT_TEMPLATE;
+          openModal(els.cloudModal);
+        });
+
+        els.cloudForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          config.gasUrl = els.gasUrlInput.value.trim();
+          saveLocal();
+          if (config.gasUrl) {
+            await pullFromCloud(false);
+          } else {
+            updateCloudStatusUI('idle');
+            showToast('已切回本機模式');
+          }
+        });
+
+        document.getElementById('btnCloudPull').addEventListener('click', () => {
+          if (!config.gasUrl) {
+            showToast('請先填寫並儲存 Google Apps Script 網址', 'error');
+            return;
+          }
+          pullFromCloud(false);
+        });
+
+        document.getElementById('btnCloudPush').addEventListener('click', () => {
+          if (!config.gasUrl) {
+            showToast('請先填寫並儲存 Google Apps Script 網址', 'error');
+            return;
+          }
+          askConfirm('覆蓋雲端試算表？', `將把目前的 ${customers.length} 戶資料寫入 Google 試算表，確定執行嗎？`, () => {
+            pushToCloud(false);
+          });
+        });
+
+        document.getElementById('btnCloudDisconnect').addEventListener('click', () => {
+          config.gasUrl = '';
+          els.gasUrlInput.value = '';
+          saveLocal();
+          updateCloudStatusUI('idle');
+          showToast('已切回本機模式');
+        });
+
+        document.getElementById('btnCopyGasCode').addEventListener('click', () => {
+          if (copyTextSafe(GAS_SCRIPT_TEMPLATE)) {
+            showToast('已複製 Code.gs 程式碼');
+          } else {
+            showToast('複製失敗，請手動選取下方程式碼', 'error');
+          }
+        });
+
+        document.getElementById('btnExportJson').addEventListener('click', exportJson);
+        document.getElementById('btnImportJson').addEventListener('click', () => {
+          els.importJsonInput.value = '';
+          els.importJsonInput.click();
+        });
+        els.importJsonInput.addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            try {
+              const parsed = JSON.parse(ev.target.result);
+              const list = Array.isArray(parsed) ? parsed : parsed.customers;
+              if (!Array.isArray(list)) throw new Error('格式錯誤');
+              customers = list;
+              saveLocal();
+              renderAll();
+              pushToCloud(true);
+              closeModal(els.cloudModal);
+              showToast(`已成功匯入 ${customers.length} 戶資料`);
+            } catch (err) {
+              showToast('匯入失敗：JSON 格式不正確', 'error');
+            }
+          };
+          reader.readAsText(file, 'utf-8');
+        });
+
+        document.getElementById('btnResetInitial').addEventListener('click', () => {
+          askConfirm('重設為 43 筆初始資料？', '這將會恢復為系統預載的 43 戶初始試算表資料，確定重設嗎？', () => {
+            customers = getInitialData();
+            saveLocal();
+            renderAll();
+            pushToCloud(true);
+            closeModal(els.cloudModal);
+            showToast('已重設為 43 筆初始資料');
+          });
+        });
+
+        // 通用關閉 Modal 與確認視窗
+        document.querySelectorAll('[data-close-modal]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const target = document.getElementById(btn.dataset.closeModal);
+            if (target) closeModal(target);
+          });
+        });
+
+        [els.batchModal, els.customerModal, els.detailModal, els.authModal, els.cloudModal, els.confirmModal].forEach(m => {
+          m.addEventListener('click', (e) => {
+            if (e.target === m) closeModal(m);
+          });
+        });
+
+        els.btnConfirmCancel.addEventListener('click', () => {
+          confirmCallback = null;
+          closeModal(els.confirmModal);
+        });
+        els.btnConfirmOk.addEventListener('click', () => {
+          const fn = confirmCallback;
+          confirmCallback = null;
+          closeModal(els.confirmModal);
+          if (typeof fn === 'function') fn();
+        });
+
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            [els.confirmModal, els.batchModal, els.customerModal, els.detailModal, els.authModal, els.cloudModal].forEach(closeModal);
+          }
+        });
+      }
+
+      // ==================== 系統初始化 ====================
+      loadLocal();
+      bindEvents();
+      updateAuthUI();
+      updateCloudStatusUI();
+      switchView('table');
+      renderAll();
+      if (config.gasUrl) {
+        pullFromCloud(true);
+      }
+    })();
+  </script>
+</body>
+</html>
