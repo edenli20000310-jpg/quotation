@@ -1732,14 +1732,27 @@ function jsonResponse_(obj) {
 
         if (c.mapUrl) {
           html += `
-            <a href="${escapeHtml(c.mapUrl)}" target="_blank" rel="noopener noreferrer"
-              class="w-full py-2.5 px-4 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 font-semibold flex items-center justify-center gap-2 transition">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-              </svg>
-              <span>開啟 Google 地圖導航</span>
-            </a>`;
+            <div class="grid grid-cols-2 gap-2.5">
+              <a href="${escapeHtml(c.mapUrl)}" target="_blank" rel="noopener noreferrer"
+                class="py-2.5 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+                <span>開啟地圖導航</span>
+              </a>
+              <button type="button"
+                data-action="share-map"
+                data-cust-name="${escapeHtml(c.name)}"
+                data-cust-scale="${escapeHtml(c.scale || '')}"
+                data-map-url="${escapeHtml(c.mapUrl)}"
+                class="py-2.5 px-3 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-700 text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition active:scale-95">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+                </svg>
+                <span>分享地標</span>
+              </button>
+            </div>`;
         }
 
         if (b) {
@@ -1901,6 +1914,40 @@ function jsonResponse_(obj) {
         };
         els.calGrid.addEventListener('click', handleCalItemClick);
         els.calListBody.addEventListener('click', handleCalItemClick);
+
+        // 詳情視窗內「分享地標」按鈕事件
+        els.detailBody.addEventListener('click', async (e) => {
+          const btn = e.target.closest('button[data-action="share-map"]');
+          if (!btn) return;
+          const name = btn.dataset.custName || '客戶';
+          const scale = btn.dataset.custScale ? ` (${btn.dataset.custScale})` : '';
+          const mapUrl = btn.dataset.mapUrl || '';
+          if (!mapUrl) return;
+
+          const shareText = `${name}${scale} 地標位置\n${mapUrl}`;
+
+          // 手機優先呼叫系統原生分享選單（可直接傳至 LINE 等 App）
+          if (navigator.share) {
+            try {
+              await navigator.share({
+                title: `${name} 地標位置`,
+                text: `${name}${scale} 地標位置`,
+                url: mapUrl,
+              });
+              return;
+            } catch (err) {
+              // 若使用者主動取消分享則不顯示錯誤
+              if (err && err.name === 'AbortError') return;
+            }
+          }
+
+          // 電腦或不支援原生分享時退回自動複製地標文字與連結
+          if (copyTextSafe(shareText)) {
+            showToast('已複製地標連結，可直接貼上分享');
+          } else {
+            showToast('複製失敗，請長按地圖按鈕複製連結', 'error');
+          }
+        });
 
         // 批次 Modal 互動
         els.batchRaisingDays.addEventListener('input', () => autoCalculateCatchDate(false));
