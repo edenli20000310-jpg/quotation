@@ -1,165 +1,2167 @@
 <!DOCTYPE html>
-<html lang="zh-TW">
+<html lang="zh-Hant">
 <head>
-  <meta charset="UTF-8">
-  <title>本機端 - 雲端 Excel 轉 PDF 工具</title>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-      padding: 20px;
-      margin: 0;
-      background-color: #f8f9fa;
-      color: #333;
-    }
-    .container { max-width: 1100px; margin: 0 auto; }
-    .card {
-      background: #ffffff;
-      padding: 20px;
-      border-radius: 8px;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-      margin-bottom: 20px;
-    }
-    .form-group {
-      display: flex;
-      gap: 12px;
-      align-items: center;
-      flex-wrap: wrap;
-    }
-    label { font-weight: bold; }
-    select {
-      padding: 10px 14px;
-      font-size: 15px;
-      border: 1px solid #ccc;
-      border-radius: 6px;
-      min-width: 280px;
-      outline: none;
-    }
-    .btn-pdf {
-      padding: 10px 20px;
-      font-size: 15px;
-      font-weight: bold;
-      color: white;
-      background-color: #1a73e8;
-      border-radius: 6px;
-      text-decoration: none;
-      display: none;
-      transition: background-color 0.2s;
-    }
-    .btn-pdf:hover { background-color: #1557b0; }
-    .loading { color: #666; font-size: 14px; }
-    iframe {
-      width: 100%;
-      height: 680px;
-      border: 1px solid #e0e0e0;
-      border-radius: 8px;
-      background-color: #ffffff;
-      display: none;
-    }
-  </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>泰舜企業社｜客戶飼養管理系統</title>
+  <!-- 載入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 載入字體：Inter 與 Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans TC', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
 </head>
-<body>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
 
-  <div class="container">
-    <div class="card">
-      <h2>📁 雲端硬碟 Excel 轉 PDF (Local 版)</h2>
-      
-      <div class="form-group">
-        <label for="fileSelect">請選擇檔案：</label>
-        <select id="fileSelect" onchange="onFileSelected()">
-          <option value="">-- 載入資料夾檔案中... --</option>
-        </select>
+  <!-- ==================== 頂部導覽列 ==================== -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <!-- 左側品牌標題與狀態 -->
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white flex items-center justify-center shadow-sm shrink-0">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+            </div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <h1 class="text-base sm:text-lg font-bold text-slate-900 tracking-tight truncate">泰舜企業社</h1>
+                <span class="hidden sm:inline-block text-xs px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-medium">客戶飼養管理系統</span>
+              </div>
+              <div class="flex items-center gap-2 mt-0.5 text-xs">
+                <span id="cloudStatusBadge" class="inline-flex items-center gap-1 text-slate-500">
+                  <span class="w-2 h-2 rounded-full bg-slate-400"></span>
+                  <span>本機模式（可串接 Google 試算表）</span>
+                </span>
+              </div>
+            </div>
+          </div>
 
-        <!-- 另存 / 下載成 PDF 按鈕 -->
-        <a id="downloadPdfBtn" class="btn-pdf" target="_blank">
-          📄 另存 / 下載成 PDF
-        </a>
+          <!-- 手機版權限狀態快捷按鈕 -->
+          <button id="btnAuthMobile" type="button"
+            class="lg:hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold transition shrink-0">
+          </button>
+        </div>
 
-        <span id="statusMsg" class="loading"></span>
+        <!-- 右側視圖切換與系統操作 -->
+        <div class="flex flex-wrap items-center justify-between lg:justify-end gap-2">
+          <!-- 視圖切換：飼養總表 / 抓雞行事曆 -->
+          <div class="inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200/80" role="tablist">
+            <button id="tabTable" type="button" role="tab"
+              class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
+              <span>飼養總表</span>
+            </button>
+            <button id="tabCalendar" type="button" role="tab"
+              class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              </svg>
+              <span>抓雞行事曆</span>
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <!-- 雲端同步按鈕 -->
+            <button id="btnCloudSync" type="button"
+              class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs sm:text-sm font-medium shadow-xs transition"
+              title="設定或同步 Google 雲端試算表">
+              <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />
+              </svg>
+              <span class="hidden sm:inline">雲端設定</span>
+              <span class="sm:hidden">雲端</span>
+            </button>
+
+            <!-- 桌機版權限切換按鈕 -->
+            <button id="btnAuthDesktop" type="button"
+              class="hidden lg:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-sm font-semibold shadow-xs transition">
+            </button>
+          </div>
+        </div>
       </div>
     </div>
+  </header>
 
-    <!-- 網頁內嵌預覽區塊 -->
-    <iframe id="previewFrame"></iframe>
+  <!-- ==================== 唯讀 / 編輯模式提示條 ==================== -->
+  <div id="modeBanner" class="bg-slate-100 border-b border-slate-200 text-xs text-slate-600">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-1.5 flex items-center justify-between gap-2">
+      <span id="modeBannerText">目前為「多人查看模式（唯讀）」，如需新增或修改資料請點選右上角「編輯者登入」。</span>
+      <button id="btnCopyShareLink" type="button" class="text-emerald-700 hover:text-emerald-800 font-semibold underline underline-offset-2 shrink-0">
+        複製查看連結
+      </button>
+    </div>
   </div>
 
+  <!-- ==================== 主要內容區 ==================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-4">
+
+    <!-- 統計摘要卡片 -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4" aria-label="飼養統計摘要">
+      <div class="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-4 shadow-xs">
+        <div class="text-xs font-medium text-slate-500">總客戶數</div>
+        <div class="mt-1 flex items-baseline gap-1.5">
+          <span id="statTotalCustomers" class="text-2xl sm:text-3xl font-bold text-slate-900">0</span>
+          <span class="text-xs text-slate-400">戶</span>
+        </div>
+      </div>
+
+      <div class="bg-amber-50/70 rounded-2xl border border-amber-200/80 p-3.5 sm:p-4 shadow-xs">
+        <div class="text-xs font-medium text-amber-800">未來 7 天抓雞</div>
+        <div class="mt-1 flex items-baseline gap-1.5">
+          <span id="statUpcoming7" class="text-2xl sm:text-3xl font-bold text-amber-700">0</span>
+          <span class="text-xs text-amber-600">場</span>
+        </div>
+      </div>
+
+      <div class="bg-rose-50/70 rounded-2xl border border-rose-200/80 p-3.5 sm:p-4 shadow-xs">
+        <div class="text-xs font-medium text-rose-700">本月抓雞排程</div>
+        <div class="mt-1 flex items-baseline gap-1.5">
+          <span id="statThisMonth" class="text-2xl sm:text-3xl font-bold text-rose-600">0</span>
+          <span class="text-xs text-rose-500">場</span>
+        </div>
+      </div>
+
+      <div class="bg-emerald-50/70 rounded-2xl border border-emerald-200/80 p-3.5 sm:p-4 shadow-xs">
+        <div class="text-xs font-medium text-emerald-800">總飼養批次</div>
+        <div class="mt-1 flex items-baseline gap-1.5">
+          <span id="statTotalBatches" class="text-2xl sm:text-3xl font-bold text-emerald-700">0</span>
+          <span class="text-xs text-emerald-600">批</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 視圖一：飼養總表 ==================== -->
+    <section id="viewTable" class="space-y-4">
+      <!-- 搜尋、排序、篩選與編輯操作列 -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-3 sm:p-4 shadow-xs space-y-3">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 sm:gap-3">
+          <!-- 搜尋框 -->
+          <div class="md:col-span-4 relative">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+            </svg>
+            <input id="searchInput" type="search" placeholder="搜尋客戶名稱、規模、聯絡方式..."
+              class="w-full pl-10 pr-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 text-sm transition" />
+          </div>
+
+          <!-- 排序方式 -->
+          <div class="md:col-span-4 flex items-center gap-2">
+            <label for="sortSelect" class="text-xs font-medium text-slate-500 shrink-0 hidden sm:inline">排序</label>
+            <select id="sortSelect"
+              class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 text-sm text-slate-700 transition">
+              <option value="catch_asc">最新抓雞日（由早到晚）</option>
+              <option value="catch_desc">最新抓雞日（由晚到早）</option>
+              <option value="in_asc">最新入雞日（由早到晚）</option>
+              <option value="in_desc">最新入雞日（由晚到早）</option>
+              <option value="seq_asc">原始序號（1 → 43）</option>
+              <option value="name_asc">客戶名稱排序</option>
+              <option value="days_asc">飼養天數（少 → 多）</option>
+            </select>
+          </div>
+
+          <!-- 抓雞月份篩選 -->
+          <div class="md:col-span-4 flex items-center gap-2">
+            <label for="monthFilter" class="text-xs font-medium text-slate-500 shrink-0 hidden sm:inline">抓雞月份</label>
+            <select id="monthFilter"
+              class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 text-sm text-slate-700 transition">
+              <option value="all">全部抓雞月份</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 次要操作列：圖例與編輯按鈕 -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+          <div class="flex flex-wrap items-center gap-3 text-xs text-slate-500">
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>入雞
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>抓雞（預估）
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-rose-600"></span>抓雞（已確認）
+            </span>
+            <span id="resultCountText" class="text-slate-400 pl-1">顯示 0 筆</span>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button id="btnExportCsv" type="button"
+              class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs sm:text-sm font-medium transition">
+              <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+              <span>匯出 Excel (CSV)</span>
+            </button>
+
+            <button id="btnAddCustomer" type="button"
+              class="editor-only hidden inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white text-xs sm:text-sm font-semibold shadow-xs transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+              <span>新增客戶</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 客戶與飼養批次橫向捲動表格 -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        <div class="px-3 sm:px-4 py-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between text-xs text-slate-500">
+          <span id="tableHintText">點擊客戶或批次卡片可查看詳細資訊</span>
+          <span class="hidden sm:inline text-slate-400">← 左右滑動查看各批次紀錄 →</span>
+        </div>
+
+        <div class="overflow-x-auto w-full">
+          <table class="w-full border-collapse text-left">
+            <thead>
+              <tr class="bg-slate-50/90 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                <th class="sticky left-0 z-20 bg-slate-50 px-3 sm:px-4 py-3 min-w-[185px] sm:min-w-[260px] border-r border-slate-200 shadow-[2px_0_6px_-2px_rgba(0,0,0,0.06)]">
+                  基本資料（序號／客戶／天數）
+                </th>
+                <th class="px-3 sm:px-4 py-3 min-w-[320px]">
+                  飼養批次紀錄（入雞 → 抓雞）
+                </th>
+                <th class="editor-only hidden px-3 sm:px-4 py-3 text-right min-w-[120px] whitespace-nowrap">
+                  操作
+                </th>
+              </tr>
+            </thead>
+            <tbody id="tableBody" class="divide-y divide-slate-100 text-sm">
+              <!-- 由 JavaScript 動態渲染 -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- 查無資料 -->
+        <div id="emptyState" class="hidden py-12 px-4 text-center">
+          <p class="text-slate-600 font-medium">找不到符合條件的客戶資料</p>
+          <p class="text-xs text-slate-400 mt-1">請嘗試清除搜尋條件或切換抓雞月份</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 視圖二：抓雞排程行事曆 ==================== -->
+    <section id="viewCalendar" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        <!-- 行事曆頂部控制列 -->
+        <div class="p-3 sm:p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div class="flex items-center justify-between sm:justify-start gap-2">
+            <div class="flex items-center gap-1.5">
+              <button id="btnPrevMonth" type="button"
+                class="p-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 transition" title="上個月">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                </svg>
+              </button>
+              <h2 id="calMonthTitle" class="text-base sm:text-lg font-bold text-slate-900 min-w-[125px] text-center">2026 年 12 月</h2>
+              <button id="btnNextMonth" type="button"
+                class="p-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 transition" title="下個月">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                </svg>
+              </button>
+            </div>
+            <button id="btnCalToday" type="button"
+              class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
+              回到本月
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between sm:justify-end gap-2.5 text-xs">
+            <span id="calMonthSummary" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 font-semibold">
+              本月共 0 場抓雞
+            </span>
+            <div class="flex items-center gap-2 text-slate-500">
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs border border-dashed border-amber-500 bg-amber-50"></span>預估</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-rose-600"></span>已確認</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 星期標題列 -->
+        <div class="grid grid-cols-7 bg-slate-50 border-b border-slate-200 text-center text-xs font-semibold text-slate-500">
+          <div class="py-2.5 text-rose-500">日</div>
+          <div class="py-2.5">一</div>
+          <div class="py-2.5">二</div>
+          <div class="py-2.5">三</div>
+          <div class="py-2.5">四</div>
+          <div class="py-2.5">五</div>
+          <div class="py-2.5 text-emerald-600">六</div>
+        </div>
+
+        <!-- 月曆格子容器 -->
+        <div id="calGrid" class="grid grid-cols-7 divide-x divide-y divide-slate-200/80 bg-white">
+          <!-- 由 JavaScript 動態渲染 -->
+        </div>
+      </div>
+
+      <!-- 本月抓雞排程清單（方便手機快速瀏覽當月所有抓雞順序） -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+          <h3 id="calListTitle" class="text-sm font-bold text-slate-800">本月抓雞排程清單（依日期排序）</h3>
+          <span class="text-xs text-slate-400">點擊項目可查看客戶與地點資訊</span>
+        </div>
+        <div id="calListBody" class="divide-y divide-slate-100">
+          <!-- 由 JavaScript 動態渲染 -->
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 頁尾 -->
+  <footer class="max-w-7xl w-full mx-auto px-4 py-5 text-center text-xs text-slate-400">
+    泰舜企業社｜客戶飼養管理系統・支援 Google 雲端硬碟試算表即時同步
+  </footer>
+
+  <!-- ==================== Modal 1：新增 / 編輯 飼養批次（入雞＋預估抓雞） ==================== -->
+  <div id="batchModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg border border-slate-200 my-auto overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h2 id="batchModalTitle" class="text-base font-bold text-slate-900">新增飼養批次</h2>
+          <p id="batchModalSubtitle" class="text-xs text-slate-500 mt-0.5"></p>
+        </div>
+        <button type="button" data-close-modal="batchModal" class="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="batchForm" class="p-5 space-y-4 max-h-[80vh] overflow-y-auto">
+        <input type="hidden" id="batchCustomerId" />
+        <input type="hidden" id="batchId" />
+
+        <!-- 飼養天數設定（用來自動推算預估抓雞日） -->
+        <div class="flex items-center justify-between p-3 rounded-xl bg-emerald-50/70 border border-emerald-200/80">
+          <div>
+            <div class="text-xs font-semibold text-emerald-900">預估飼養天數</div>
+            <div class="text-[11px] text-emerald-700">選好第一天入雞日後，將自動帶出預估抓雞日</div>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <input id="batchRaisingDays" type="number" min="1" max="120" required
+              class="w-16 px-2.5 py-1.5 rounded-lg border border-emerald-300 bg-white text-center text-sm font-bold text-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/30" />
+            <span class="text-xs font-medium text-emerald-800">天</span>
+          </div>
+        </div>
+
+        <!-- 入雞日期區塊（支援多天入雞） -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-bold text-blue-700 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-blue-600"></span>入雞日期（可多天）
+            </label>
+            <div class="flex items-center gap-1.5">
+              <button id="btnAddNextInDate" type="button"
+                class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-semibold transition">
+                ＋ 連續隔天
+              </button>
+              <button id="btnAddCustomInDate" type="button"
+                class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium transition">
+                ＋ 加一天
+              </button>
+            </div>
+          </div>
+          <div id="inDatesContainer" class="space-y-2">
+            <!-- 動態產生入雞日期欄位 -->
+          </div>
+        </div>
+
+        <!-- 抓雞日期區塊（自動預估＋支援分批抓雞） -->
+        <div class="space-y-2 pt-2 border-t border-slate-100">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-bold text-rose-600 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-rose-600"></span>抓雞日期（支援分批抓雞）
+            </label>
+            <div class="flex items-center gap-1.5">
+              <button id="btnRecalcCatch" type="button"
+                class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-medium transition">
+                重新依天數推算
+              </button>
+              <button id="btnAddCatchDate" type="button"
+                class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold transition">
+                ＋ 分批抓雞
+              </button>
+            </div>
+          </div>
+          <div id="catchDatesContainer" class="space-y-2">
+            <!-- 動態產生抓雞日期欄位 -->
+          </div>
+          <p id="autoCalcHint" class="text-[11px] text-amber-700 hidden"></p>
+        </div>
+
+        <!-- 抓雞狀態切換 -->
+        <div class="pt-1">
+          <label class="block text-xs font-semibold text-slate-600 mb-1.5">抓雞排程狀態</label>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button id="btnStatusEst" type="button"
+              class="py-2 px-3 rounded-xl border-2 text-xs sm:text-sm font-semibold transition">
+              預估中（可再調整）
+            </button>
+            <button id="btnStatusConfirmed" type="button"
+              class="py-2 px-3 rounded-xl border-2 text-xs sm:text-sm font-semibold transition">
+              已確認／已抓雞
+            </button>
+          </div>
+        </div>
+
+        <!-- 批次備註 -->
+        <div>
+          <label for="batchNote" class="block text-xs font-semibold text-slate-600 mb-1.5">批次備註（選填）</label>
+          <input id="batchNote" type="text" maxlength="100" placeholder="例如：分批抓雞隻數、特殊狀況..."
+            class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 text-sm" />
+        </div>
+
+        <!-- 底部按鈕 -->
+        <div class="pt-2 flex items-center justify-between gap-2 border-t border-slate-100">
+          <button id="btnDeleteBatch" type="button"
+            class="hidden px-3.5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-sm font-medium transition">
+            刪除此批次
+          </button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" data-close-modal="batchModal"
+              class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium transition">
+              取消
+            </button>
+            <button type="submit"
+              class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-xs transition">
+              儲存批次
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== Modal 2：新增 / 編輯 客戶基本資料 ==================== -->
+  <div id="customerModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-md border border-slate-200 overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h2 id="customerModalTitle" class="text-base font-bold text-slate-900">新增客戶基本資料</h2>
+        <button type="button" data-close-modal="customerModal" class="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="customerForm" class="p-5 space-y-3.5">
+        <input type="hidden" id="custId" />
+
+        <div class="grid grid-cols-3 gap-3">
+          <div class="col-span-2">
+            <label for="custName" class="block text-xs font-semibold text-slate-600 mb-1">客戶名稱 *</label>
+            <input id="custName" type="text" required maxlength="40" placeholder="例如：阿興"
+              class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 text-sm" />
+          </div>
+          <div>
+            <label for="custRaisingDays" class="block text-xs font-semibold text-slate-600 mb-1">飼養天數 *</label>
+            <input id="custRaisingDays" type="number" min="1" max="120" required value="35"
+              class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 text-sm text-center font-semibold" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="custContact" class="block text-xs font-semibold text-slate-600 mb-1">聯絡方式</label>
+            <input id="custContact" type="text" maxlength="50" placeholder="電話或聯絡人"
+              class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 text-sm" />
+          </div>
+          <div>
+            <label for="custScale" class="block text-xs font-semibold text-slate-600 mb-1">規模</label>
+            <input id="custScale" type="text" maxlength="40" placeholder="例如：2.5萬隻"
+              class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 text-sm" />
+          </div>
+        </div>
+
+        <div>
+          <label for="custMapUrl" class="block text-xs font-semibold text-slate-600 mb-1">地點（Google 地圖連結）</label>
+          <input id="custMapUrl" type="url" maxlength="300" placeholder="https://maps.app.goo.gl/..."
+            class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 text-sm" />
+        </div>
+
+        <div class="pt-2 flex items-center justify-between gap-2 border-t border-slate-100">
+          <button id="btnDeleteCustomer" type="button"
+            class="hidden px-3.5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-sm font-medium transition">
+            刪除客戶
+          </button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" data-close-modal="customerModal"
+              class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium transition">
+              取消
+            </button>
+            <button type="submit"
+              class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-xs transition">
+              儲存
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== Modal 3：唯讀詳情視窗（行事曆與查看模式專用） ==================== -->
+  <div id="detailModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-md border border-slate-200 overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h2 id="detailTitle" class="text-base font-bold text-slate-900">客戶詳情</h2>
+          <p id="detailSubtitle" class="text-xs text-slate-500 mt-0.5"></p>
+        </div>
+        <button type="button" data-close-modal="detailModal" class="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div id="detailBody" class="p-5 space-y-3 text-sm">
+        <!-- 動態填入唯讀資訊 -->
+      </div>
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-100 flex justify-end">
+        <button type="button" data-close-modal="detailModal"
+          class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium transition">
+          關閉
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== Modal 4：編輯者登入（一位編輯、多位查看） ==================== -->
+  <div id="authModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-sm border border-slate-200 overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h2 class="text-base font-bold text-slate-900">編輯者權限驗證</h2>
+        <button type="button" data-close-modal="authModal" class="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <form id="authForm" class="p-5 space-y-4">
+        <p class="text-xs text-slate-600 leading-relaxed">
+          為避免多人誤改資料，系統預設為「唯讀查看模式」。請輸入編輯密碼解鎖新增、修改與雲端寫入權限（預設密碼：<strong class="text-slate-900">8888</strong>）。
+        </p>
+        <div>
+          <label for="authPinInput" class="block text-xs font-semibold text-slate-600 mb-1.5">編輯密碼</label>
+          <input id="authPinInput" type="password" required placeholder="請輸入編輯密碼"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 text-sm tracking-widest" />
+        </div>
+        <div class="flex items-center justify-end gap-2">
+          <button type="button" data-close-modal="authModal"
+            class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium transition">
+            取消
+          </button>
+          <button type="submit"
+            class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-xs transition">
+            解鎖編輯
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== Modal 5：Google 雲端試算表串接設定（方式 A） ==================== -->
+  <div id="cloudModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-2xl border border-slate-200 my-auto overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Google 雲端硬碟試算表串接（方式 A）</h2>
+          <p class="text-xs text-slate-500 mt-0.5">原始資料直接儲存在您的 Google 雲端試算表，多人即時同步查看</p>
+        </div>
+        <button type="button" data-close-modal="cloudModal" class="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-5 max-h-[80vh] overflow-y-auto">
+        <!-- 連線網址設定表單 -->
+        <form id="cloudForm" class="space-y-3">
+          <div>
+            <label for="gasUrlInput" class="block text-xs font-semibold text-slate-700 mb-1">Google Apps Script 網頁應用程式網址（Web App URL）</label>
+            <input id="gasUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 text-xs sm:text-sm" />
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="submit"
+              class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-xs transition">
+              儲存連線並同步讀取
+            </button>
+            <button id="btnCloudPull" type="button"
+              class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-medium transition">
+              從雲端重新載入
+            </button>
+            <button id="btnCloudPush" type="button"
+              class="editor-only hidden px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs sm:text-sm font-semibold transition">
+              將目前 43 筆寫入雲端試算表
+            </button>
+            <button id="btnCloudDisconnect" type="button"
+              class="px-3 py-2 rounded-xl text-rose-600 hover:bg-rose-50 text-xs font-medium transition ml-auto">
+              切回本機模式
+            </button>
+          </div>
+        </form>
+
+        <!-- 4 步驟串接教學與 Code.gs 複製 -->
+        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-sm font-bold text-slate-800">4 步驟連結您的 Google 試算表</h3>
+            <button id="btnCopyGasCode" type="button"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
+              <span>一鍵複製 Code.gs</span>
+            </button>
+          </div>
+          <ol class="text-xs text-slate-600 space-y-1.5 list-decimal list-inside leading-relaxed">
+            <li>在 Google 雲端硬碟開啟您的 <strong>客戶資料</strong> Google 試算表（欄位 A~F 為基本資料，G 欄起為第一次入雞／抓雞）。</li>
+            <li>點選上方選單 <strong>擴充功能 → Apps Script</strong>，刪除原有程式碼，貼上右側複製的 <code>Code.gs</code> 並按儲存。</li>
+            <li>點選右上角 <strong>部署 → 新增部署作業</strong>，類型選「網頁應用程式」，執行身分選「我」，誰可以存取選「<strong>所有人</strong>」，按部署並授權。</li>
+            <li>複製產生的 <strong>網頁應用程式網址</strong>，貼到上方欄位按「儲存連線並同步讀取」即可完成！</li>
+          </ol>
+          <pre id="gasCodePreview" class="p-3 rounded-xl bg-slate-900 text-slate-100 text-[11px] overflow-x-auto max-h-48 leading-relaxed"></pre>
+        </div>
+
+        <!-- 本機備份與重設 -->
+        <div class="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span class="text-slate-500">本機備份與還原工具：</span>
+          <div class="flex items-center gap-2">
+            <button id="btnExportJson" type="button" class="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium">匯出 JSON 備份</button>
+            <button id="btnImportJson" type="button" class="editor-only hidden px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium">匯入 JSON</button>
+            <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden" />
+            <button id="btnResetInitial" type="button" class="editor-only hidden px-3 py-1.5 rounded-lg border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800 font-medium">重設為 43 筆初始資料</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== Modal 6：自訂確認對話框（取代 confirm） ==================== -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-sm border border-slate-200 overflow-hidden">
+      <div class="p-5">
+        <h3 id="confirmTitle" class="text-base font-bold text-slate-900">確認操作</h3>
+        <p id="confirmMessage" class="text-sm text-slate-600 mt-2 leading-relaxed"></p>
+        <div class="mt-5 flex items-center justify-end gap-2">
+          <button id="btnConfirmCancel" type="button"
+            class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium transition">
+            取消
+          </button>
+          <button id="btnConfirmOk" type="button"
+            class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold shadow-xs transition">
+            確定執行
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast 訊息容器 -->
+  <div id="toastContainer" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2 w-max max-w-[92vw]"></div>
+
   <script>
-    // ⚠️ 請在此處貼上您從 Apps Script 部署取得的 Web App URL
-    const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxlZh5azACkv_0lGHDzSi4_a5OLMy0kHl0FPsrNqujQ3_ta27QaIFlzRipLCop05zRb/exec';
+    /**
+     * 泰舜企業社｜客戶飼養管理系統
+     * 功能特色：
+     * 1. 完整對應 Excel 試算表結構（基本資料 + 多次入雞／抓雞批次）
+     * 2. 支援多天入雞，並依「第一天入雞日 + 飼養天數」自動預估抓雞日，支援分批抓雞與微調
+     * 3. 唯讀抓雞排程行事曆（僅顯示抓雞日，點擊檢視客戶詳情與地圖連結，不直接修改）
+     * 4. 一位編輯、多位查看權限機制（PIN 碼驗證，預設 8888）
+     * 5. 內建 Google Apps Script (Code.gs) 串接模組，原始資料可直接同步至 Google 雲端試算表
+     */
+    (function () {
+      'use strict';
 
-    // 網頁載入時呼叫 Apps Script API 取得檔案清單
-    window.onload = function() {
-      fetchFileList();
-    };
+      const STORAGE_KEY_DATA = 'taishun_poultry_data_v1';
+      const STORAGE_KEY_CONFIG = 'taishun_poultry_config_v1';
+      const DEFAULT_EDITOR_PIN = '8888';
 
-    function fetchFileList() {
-      const statusMsg = document.getElementById('statusMsg');
-      statusMsg.innerText = '⏳ 正在讀取雲端資料夾檔案...';
+      // 提供給使用者貼上至 Google 試算表 Apps Script 的後端程式碼
+      const GAS_SCRIPT_TEMPLATE = `/**
+ * 泰舜企業社｜客戶飼養管理系統 - Google 試算表雲端同步腳本
+ * 貼上後請按「部署」→「新增部署作業」→ 選「網頁應用程式」→ 存取權選「所有人」
+ */
+const EDITOR_PIN = '8888'; // 可自行修改編輯密碼
 
-      // 透過 fetch 讀取 Google Apps Script Web App
-      fetch(GAS_WEB_APP_URL)
-        .then(response => response.json())
-        .then(data => {
-          if (data.status === 'success') {
-            populateDropdown(data.files);
-            statusMsg.innerText = '';
-          } else {
-            statusMsg.innerText = '⚠️ 讀取失敗：' + data.message;
-          }
-        })
-        .catch(error => {
-          statusMsg.innerText = '⚠️ 連線錯誤：' + error;
-        });
-    }
+function doGet(e) {
+  try {
+    const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
+    const data = sheet.getDataRange().getValues();
+    const customers = [];
 
-    // 將檔案清單渲染到 <select> 選單
-    function populateDropdown(files) {
-      const select = document.getElementById('fileSelect');
-      
-      if (files.length === 0) {
-        select.innerHTML = '<option value="">-- 資料夾內無 Excel / 試算表檔案 --</option>';
-        return;
+    for (let r = 2; r < data.length; r++) {
+      const row = data[r];
+      const name = String(row[1] || '').trim();
+      if (!name) continue;
+
+      const batches = [];
+      for (let c = 6; c < row.length; c += 2) {
+        const inRaw = formatCellDates_(row[c]);
+        const catchRaw = formatCellDates_(row[c + 1]);
+        if (inRaw.length > 0 || catchRaw.length > 0) {
+          batches.push({
+            id: 'b_' + r + '_' + c,
+            inDates: inRaw,
+            catchDates: catchRaw,
+            status: 'estimated',
+            note: ''
+          });
+        }
       }
 
-      select.innerHTML = '<option value="">-- 請選擇一個檔案 --</option>';
-      files.forEach(file => {
-        const option = document.createElement('option');
-        option.value = file.id;
-        option.textContent = file.name;
-        select.appendChild(option);
+      customers.push({
+        id: 'c_' + (row[0] || r - 1),
+        seq: Number(row[0]) || (r - 1),
+        name: name,
+        contact: String(row[2] || '').trim(),
+        scale: String(row[3] || '').trim(),
+        mapUrl: String(row[4] || '').trim(),
+        raisingDays: Number(row[5]) || 35,
+        batches: batches
       });
     }
 
-    // 當選取檔案時觸發
-    function onFileSelected() {
-      const fileId = document.getElementById('fileSelect').value;
-      const downloadBtn = document.getElementById('downloadPdfBtn');
-      const previewFrame = document.getElementById('previewFrame');
+    return jsonResponse_({ status: 'ok', customers: customers });
+  } catch (err) {
+    return jsonResponse_({ status: 'error', message: err.message });
+  }
+}
 
-      if (!fileId) {
-        downloadBtn.style.display = 'none';
-        previewFrame.style.display = 'none';
-        return;
+function doPost(e) {
+  try {
+    const payload = JSON.parse(e.postData.contents);
+    if (String(payload.pin || '') !== EDITOR_PIN) {
+      return jsonResponse_({ status: 'error', message: '編輯密碼錯誤，拒絕寫入' });
+    }
+    const customers = payload.customers || [];
+    const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
+
+    let maxBatches = 1;
+    customers.forEach(c => {
+      if (c.batches && c.batches.length > maxBatches) maxBatches = c.batches.length;
+    });
+
+    const row1 = ['基本資料', '', '', '', '', ''];
+    const row2 = ['序號', '客戶名稱', '聯絡方式', '規模', '地點(google連結)', '飼養天數'];
+    for (let i = 1; i <= maxBatches; i++) {
+      row1.push('第' + i + '次', '');
+      row2.push('入雞', '抓雞');
+    }
+
+    const output = [row1, row2];
+    customers.forEach((c, idx) => {
+      const row = [
+        idx + 1,
+        c.name || '',
+        c.contact || '',
+        c.scale || '',
+        c.mapUrl || '',
+        Number(c.raisingDays) || 35
+      ];
+      for (let i = 0; i < maxBatches; i++) {
+        const b = (c.batches || [])[i];
+        row.push(b ? (b.inDates || []).join(', ') : '');
+        row.push(b ? (b.catchDates || []).join(', ') : '');
+      }
+      output.push(row);
+    });
+
+    sheet.clearContents();
+    sheet.getRange(1, 1, output.length, row2.length).setValues(output);
+    return jsonResponse_({ status: 'ok', count: customers.length });
+  } catch (err) {
+    return jsonResponse_({ status: 'error', message: err.message });
+  }
+}
+
+function formatCellDates_(val) {
+  if (!val) return [];
+  if (val instanceof Date) {
+    return [Utilities.formatDate(val, Session.getScriptTimeZone(), 'yyyy-MM-dd')];
+  }
+  const str = String(val).trim();
+  if (!str) return [];
+  return str.split(/[,，]/).map(s => s.trim()).filter(Boolean);
+}
+
+function jsonResponse_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}`;
+
+      // 產生唯一 ID
+      function uid(prefix = 'id') {
+        return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
       }
 
-      // 1. 組裝 Google 導出 API (另存 PDF 網址)
-      const pdfOptions = [
-        'format=pdf',        // 格式 PDF
-        'portrait=true',    // 橫向 (false) / 直向 (true)
-        'size=a4',           // A4 紙張
-        'fitw=true',         // 縮放符合頁寬
-        'gridlines=true'    // 顯示網格線
-      ].join('&');
+      // 依據使用者提供的 Excel 截圖建立 43 筆初始客戶資料
+      function getInitialData() {
+        const raw = [
+          { seq: 1, name: '阿興', scale: '2.5萬隻', days: 35, batches: [[['2026-12-07'], ['2027-01-11']]] },
+          { seq: 2, name: '阿全', days: 35, batches: [[['2026-12-01'], ['2027-01-05']]] },
+          { seq: 3, name: '東峰<大>', days: 35, batches: [[['2026-11-23'], ['2026-12-28']]] },
+          { seq: 4, name: '明達', days: 34, batches: [[['2026-11-28'], ['2027-01-01']]] },
+          { seq: 5, name: '學甲路', days: 35, batches: [[['2026-12-09'], ['2027-01-13']]] },
+          { seq: 6, name: '鹿草官', days: 35, batches: [[['2026-12-05'], ['2027-01-09']]] },
+          { seq: 7, name: '官兒', days: 35, batches: [[['2026-12-05'], ['2027-01-09']]] },
+          { seq: 8, name: '東石', days: 35, batches: [[['2026-12-10'], ['2027-01-14']]] },
+          { seq: 9, name: '小舅', days: 36, batches: [[['2026-12-01', '2026-12-02', '2026-12-03'], ['2027-01-06']]] },
+          { seq: 10, name: '勝裕<下>', days: 37, batches: [[['2026-12-14'], ['2027-01-20']]] },
+          { seq: 11, name: '阿盟<一>', days: 35, batches: [[['2026-12-19'], ['2027-01-23']]] },
+          { seq: 12, name: '江志強', days: 33, batches: [[['2026-12-11'], ['2027-01-13']]] },
+          { seq: 13, name: '林世偉', days: 36, batches: [[['2026-12-22', '2026-12-23'], ['2027-01-27']]] },
+          { seq: 14, name: '谷羽', days: 35, batches: [[['2026-12-28'], ['2027-02-01']]] },
+          { seq: 15, name: '三角仔', days: 35, batches: [[['2026-10-31'], ['2026-12-05']]] },
+          { seq: 16, name: '元祥', days: 34, batches: [[['2026-12-30'], ['2027-02-02']]] },
+          { seq: 17, name: '嫂', days: 34, batches: [[['2026-12-30'], ['2027-02-02']]] },
+          { seq: 18, name: '博仁', days: 35, batches: [[['2026-12-27'], ['2027-01-31']]] },
+          { seq: 19, name: '馬水芳', days: 35, batches: [[['2026-11-05'], ['2026-12-10']]] },
+          { seq: 20, name: '陳明勝', days: 35, batches: [[['2026-11-06'], ['2026-12-11']]] },
+          { seq: 21, name: '東峰<一>', days: 35, batches: [[['2026-12-25'], ['2027-01-29']]] },
+          { seq: 22, name: '余炳貴', days: 35, batches: [[['2027-01-12'], ['2027-02-16']]] },
+          { seq: 23, name: '勝裕<上>', days: 37, batches: [[['2027-01-04'], ['2027-02-10']]] },
+          { seq: 24, name: '陳建國', days: 34, batches: [[['2026-11-10'], ['2026-12-14']]] },
+          { seq: 25, name: '東峰<二>', days: 35, batches: [[['2026-12-28'], ['2027-02-01']]] },
+          { seq: 26, name: '八老爺<一>', days: 35, batches: [[['2027-01-23'], ['2027-02-27']]] },
+          { seq: 27, name: '姑爺', days: 35, batches: [[['2026-11-14'], ['2026-12-19']]] },
+          { seq: 28, name: '阿盟<三>', days: 36, batches: [[['2027-01-05'], ['2027-02-10']]] },
+          { seq: 29, name: '紘杰', days: 35, batches: [[['2026-11-13', '2026-11-14'], ['2026-12-18']]] },
+          { seq: 30, name: '八老爺<二>', days: 34, batches: [[['2026-11-18'], ['2026-12-22']], [['2027-01-27'], ['2027-03-03']]] },
+          { seq: 31, name: '宏盈', days: 34, batches: [[['2026-11-20'], ['2026-12-24']]] },
+          { seq: 32, name: '大朱', days: 35, batches: [[['2026-11-09'], ['2026-12-14']]] },
+          { seq: 33, name: '阿盟<二>', days: 32, batches: [[['2026-11-28'], ['2026-12-30']]] },
+          { seq: 34, name: '宇賢', days: 35, batches: [[['2026-11-30'], ['2027-01-04']]] },
+          { seq: 35, name: '廣成', days: 35, batches: [[['2026-11-24'], ['2026-12-29']]] },
+          { seq: 36, name: '博營', days: 35, batches: [[['2026-11-17'], ['2026-12-22']]] },
+          { seq: 37, name: '義成', days: 35, batches: [[['2026-12-04'], ['2027-01-08']]] },
+          { seq: 38, name: '坔頭港', days: 35, batches: [[['2026-12-11'], ['2027-01-15']]] },
+          { seq: 39, name: '大雄', days: 35, batches: [[['2026-10-02'], ['2026-11-06']]] },
+          { seq: 40, name: '南廍<三>', days: 37, batches: [[['2026-11-07'], ['2026-12-14']]] },
+          { seq: 41, name: '朴子', days: 34, batches: [[['2026-12-13'], ['2027-01-16']]] },
+          { seq: 42, name: '中營', days: 36, batches: [[['2026-11-15'], ['2026-12-21']]] },
+          { seq: 43, name: '南廍<二>', days: 36, batches: [[['2026-11-10'], ['2026-12-16']]] },
+        ];
 
-      const pdfUrl = `https://docs.google.com/spreadsheets/d/${fileId}/export?${pdfOptions}`;
-      
-      // 2. 更新按鈕與 iframe 預覽
-      downloadBtn.href = pdfUrl;
-      downloadBtn.style.display = 'inline-block';
+        return raw.map(item => ({
+          id: uid('cust'),
+          seq: item.seq,
+          name: item.name,
+          contact: '',
+          scale: item.scale || '',
+          mapUrl: '',
+          raisingDays: item.days,
+          batches: item.batches.map(([inDates, catchDates]) => ({
+            id: uid('batch'),
+            inDates,
+            catchDates,
+            status: 'estimated', // 'estimated' | 'confirmed'
+            note: '',
+          })),
+        }));
+      }
 
-      previewFrame.src = `https://docs.google.com/spreadsheets/d/${fileId}/pubhtml?widget=true&headers=false`;
-      previewFrame.style.display = 'block';
-    }
+      // 應用程式狀態
+      let customers = [];
+      let config = {
+        gasUrl: '',
+        editorPin: DEFAULT_EDITOR_PIN,
+      };
+      let isEditor = false;
+      let activeView = 'table'; // 'table' | 'calendar'
+      let filterState = {
+        search: '',
+        sort: 'catch_asc',
+        month: 'all',
+      };
+
+      // 行事曆狀態（預設顯示目前月份，若目前月份無排程則仍可一鍵切換）
+      const todayDate = new Date();
+      let calYear = todayDate.getFullYear();
+      let calMonth = todayDate.getMonth(); // 0-11
+
+      // 批次 Modal 暫存狀態
+      let batchFormStatus = 'estimated';
+      let confirmCallback = null;
+
+      // DOM 元素快取
+      const els = {
+        cloudStatusBadge: document.getElementById('cloudStatusBadge'),
+        btnAuthMobile: document.getElementById('btnAuthMobile'),
+        btnAuthDesktop: document.getElementById('btnAuthDesktop'),
+        modeBanner: document.getElementById('modeBanner'),
+        modeBannerText: document.getElementById('modeBannerText'),
+        btnCopyShareLink: document.getElementById('btnCopyShareLink'),
+        tabTable: document.getElementById('tabTable'),
+        tabCalendar: document.getElementById('tabCalendar'),
+        viewTable: document.getElementById('viewTable'),
+        viewCalendar: document.getElementById('viewCalendar'),
+
+        statTotalCustomers: document.getElementById('statTotalCustomers'),
+        statUpcoming7: document.getElementById('statUpcoming7'),
+        statThisMonth: document.getElementById('statThisMonth'),
+        statTotalBatches: document.getElementById('statTotalBatches'),
+
+        searchInput: document.getElementById('searchInput'),
+        sortSelect: document.getElementById('sortSelect'),
+        monthFilter: document.getElementById('monthFilter'),
+        resultCountText: document.getElementById('resultCountText'),
+        tableHintText: document.getElementById('tableHintText'),
+        tableBody: document.getElementById('tableBody'),
+        emptyState: document.getElementById('emptyState'),
+
+        calMonthTitle: document.getElementById('calMonthTitle'),
+        calMonthSummary: document.getElementById('calMonthSummary'),
+        calGrid: document.getElementById('calGrid'),
+        calListTitle: document.getElementById('calListTitle'),
+        calListBody: document.getElementById('calListBody'),
+
+        // 批次 Modal
+        batchModal: document.getElementById('batchModal'),
+        batchModalTitle: document.getElementById('batchModalTitle'),
+        batchModalSubtitle: document.getElementById('batchModalSubtitle'),
+        batchForm: document.getElementById('batchForm'),
+        batchCustomerId: document.getElementById('batchCustomerId'),
+        batchId: document.getElementById('batchId'),
+        batchRaisingDays: document.getElementById('batchRaisingDays'),
+        inDatesContainer: document.getElementById('inDatesContainer'),
+        catchDatesContainer: document.getElementById('catchDatesContainer'),
+        autoCalcHint: document.getElementById('autoCalcHint'),
+        btnStatusEst: document.getElementById('btnStatusEst'),
+        btnStatusConfirmed: document.getElementById('btnStatusConfirmed'),
+        batchNote: document.getElementById('batchNote'),
+        btnDeleteBatch: document.getElementById('btnDeleteBatch'),
+
+        // 客戶 Modal
+        customerModal: document.getElementById('customerModal'),
+        customerModalTitle: document.getElementById('customerModalTitle'),
+        customerForm: document.getElementById('customerForm'),
+        custId: document.getElementById('custId'),
+        custName: document.getElementById('custName'),
+        custRaisingDays: document.getElementById('custRaisingDays'),
+        custContact: document.getElementById('custContact'),
+        custScale: document.getElementById('custScale'),
+        custMapUrl: document.getElementById('custMapUrl'),
+        btnDeleteCustomer: document.getElementById('btnDeleteCustomer'),
+
+        // 詳情 Modal
+        detailModal: document.getElementById('detailModal'),
+        detailTitle: document.getElementById('detailTitle'),
+        detailSubtitle: document.getElementById('detailSubtitle'),
+        detailBody: document.getElementById('detailBody'),
+
+        // 權限 Modal
+        authModal: document.getElementById('authModal'),
+        authForm: document.getElementById('authForm'),
+        authPinInput: document.getElementById('authPinInput'),
+
+        // 雲端 Modal
+        cloudModal: document.getElementById('cloudModal'),
+        cloudForm: document.getElementById('cloudForm'),
+        gasUrlInput: document.getElementById('gasUrlInput'),
+        gasCodePreview: document.getElementById('gasCodePreview'),
+        importJsonInput: document.getElementById('importJsonInput'),
+
+        // 確認 Modal
+        confirmModal: document.getElementById('confirmModal'),
+        confirmTitle: document.getElementById('confirmTitle'),
+        confirmMessage: document.getElementById('confirmMessage'),
+        btnConfirmCancel: document.getElementById('btnConfirmCancel'),
+        btnConfirmOk: document.getElementById('btnConfirmOk'),
+
+        toastContainer: document.getElementById('toastContainer'),
+      };
+
+      // ==================== 日期與通用工具函式 ====================
+
+      function toYMD(dateObj) {
+        const y = dateObj.getFullYear();
+        const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+        const d = String(dateObj.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function addDays(ymdStr, days) {
+        if (!ymdStr) return '';
+        const parts = ymdStr.split('-').map(Number);
+        if (parts.length !== 3 || parts.some(isNaN)) return '';
+        const d = new Date(parts[0], parts[1] - 1, parts[2]);
+        d.setDate(d.getDate() + Number(days || 0));
+        return toYMD(d);
+      }
+
+      function formatShortDate(ymdStr) {
+        if (!ymdStr) return '';
+        const parts = ymdStr.split('-');
+        if (parts.length !== 3) return ymdStr;
+        return `${parseInt(parts[1], 10)}/${parseInt(parts[2], 10)}`;
+      }
+
+      function formatMultiShortDates(arr) {
+        if (!arr || arr.length === 0) return '—';
+        return arr.map(formatShortDate).join(', ');
+      }
+
+      function escapeHtml(str) {
+        if (str === null || str === undefined) return '';
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function copyTextSafe(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          return true;
+        } catch (err) {
+          return false;
+        } finally {
+          document.body.removeChild(ta);
+        }
+      }
+
+      function showToast(msg, type = 'success') {
+        const el = document.createElement('div');
+        const bg = type === 'error' ? 'bg-rose-600' : type === 'info' ? 'bg-blue-700' : 'bg-slate-900';
+        el.className = `${bg} text-white px-4 py-2.5 rounded-xl shadow-lg text-xs sm:text-sm font-medium transition-all duration-300 opacity-0 translate-y-2`;
+        el.textContent = msg;
+        els.toastContainer.appendChild(el);
+        requestAnimationFrame(() => el.classList.remove('opacity-0', 'translate-y-2'));
+        setTimeout(() => {
+          el.classList.add('opacity-0', 'translate-y-2');
+          setTimeout(() => el.remove(), 300);
+        }, 2500);
+      }
+
+      function openModal(modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeModal(modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      function askConfirm(title, message, onOk) {
+        els.confirmTitle.textContent = title;
+        els.confirmMessage.textContent = message;
+        confirmCallback = onOk;
+        openModal(els.confirmModal);
+      }
+
+      // 取得客戶最新（最後一批）的入雞日與抓雞日（用於排序與篩選）
+      function getLatestBatchDates(customer) {
+        if (!customer.batches || customer.batches.length === 0) {
+          return { latestIn: null, latestCatch: null };
+        }
+        const lastBatch = customer.batches[customer.batches.length - 1];
+        const inDates = (lastBatch.inDates || []).filter(Boolean).sort();
+        const catchDates = (lastBatch.catchDates || []).filter(Boolean).sort();
+        return {
+          latestIn: inDates.length > 0 ? inDates[0] : null,
+          latestCatch: catchDates.length > 0 ? catchDates[0] : null,
+        };
+      }
+
+      // ==================== 資料存取與 Google 雲端同步 ====================
+
+      function saveLocal() {
+        try {
+          localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify(customers));
+          localStorage.setItem(STORAGE_KEY_CONFIG, JSON.stringify(config));
+        } catch (e) {
+          console.error('本機儲存失敗:', e);
+        }
+      }
+
+      function loadLocal() {
+        try {
+          const savedConfig = localStorage.getItem(STORAGE_KEY_CONFIG);
+          if (savedConfig) {
+            config = Object.assign({ gasUrl: '', editorPin: DEFAULT_EDITOR_PIN }, JSON.parse(savedConfig));
+          }
+          // 若網址帶有 ?gas=xxx 參數，自動套用雲端網址（方便分享給多位查看者）
+          const params = new URLSearchParams(window.location.search);
+          if (params.get('gas')) {
+            config.gasUrl = params.get('gas');
+          }
+
+          const savedData = localStorage.getItem(STORAGE_KEY_DATA);
+          if (savedData) {
+            const parsed = JSON.parse(savedData);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              customers = parsed;
+              return;
+            }
+          }
+        } catch (e) {
+          console.error('讀取本機資料失敗:', e);
+        }
+        customers = getInitialData();
+        saveLocal();
+      }
+
+      function updateCloudStatusUI(state = 'idle') {
+        if (!config.gasUrl) {
+          els.cloudStatusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-slate-400"></span><span>本機模式（可設定串接 Google 試算表）</span>`;
+          return;
+        }
+        if (state === 'syncing') {
+          els.cloudStatusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span><span class="text-amber-700 font-medium">正在與 Google 試算表同步...</span>`;
+        } else if (state === 'error') {
+          els.cloudStatusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-500"></span><span class="text-rose-600 font-medium">雲端同步失敗（目前顯示本機快取）</span>`;
+        } else {
+          els.cloudStatusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span class="text-emerald-700 font-medium">已連線 Google 雲端試算表</span>`;
+        }
+      }
+
+      async function pullFromCloud(silent = false) {
+        if (!config.gasUrl) return;
+        updateCloudStatusUI('syncing');
+        try {
+          const res = await fetch(config.gasUrl, { method: 'GET' });
+          const data = await res.json();
+          if (data.status === 'ok' && Array.isArray(data.customers)) {
+            customers = data.customers;
+            saveLocal();
+            renderAll();
+            updateCloudStatusUI('ok');
+            if (!silent) showToast(`已從 Google 試算表載入 ${customers.length} 筆資料`);
+          } else {
+            throw new Error(data.message || '回傳格式錯誤');
+          }
+        } catch (err) {
+          console.error(err);
+          updateCloudStatusUI('error');
+          if (!silent) showToast('雲端讀取失敗，請檢查部署網址與權限設定', 'error');
+        }
+      }
+
+      async function pushToCloud(silent = false) {
+        saveLocal();
+        if (!config.gasUrl || !isEditor) return;
+        updateCloudStatusUI('syncing');
+        try {
+          // 使用 text/plain 避免 Google Apps Script 的 CORS Preflight 阻擋
+          const res = await fetch(config.gasUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              pin: config.editorPin || DEFAULT_EDITOR_PIN,
+              customers,
+            }),
+          });
+          const data = await res.json();
+          if (data.status === 'ok') {
+            updateCloudStatusUI('ok');
+            if (!silent) showToast('已即時同步寫入 Google 雲端試算表');
+          } else {
+            throw new Error(data.message || '寫入失敗');
+          }
+        } catch (err) {
+          console.error(err);
+          updateCloudStatusUI('error');
+          if (!silent) showToast('雲端寫入失敗：' + err.message, 'error');
+        }
+      }
+
+      // ==================== 權限與視圖切換 UI ====================
+
+      function updateAuthUI() {
+        const editorEls = document.querySelectorAll('.editor-only');
+        editorEls.forEach(el => {
+          if (isEditor) el.classList.remove('hidden');
+          else el.classList.add('hidden');
+        });
+
+        const btnClass = isEditor
+          ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200'
+          : 'bg-slate-900 hover:bg-slate-800 text-white border-slate-900';
+
+        const btnHtml = isEditor
+          ? `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z" /></svg><span>編輯模式（點擊鎖定）</span>`
+          : `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg><span>編輯者登入</span>`;
+
+        const mobileHtml = isEditor ? '🔓 編輯中' : '🔒 編輯登入';
+
+        els.btnAuthDesktop.className = `hidden lg:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-sm font-semibold shadow-xs transition ${btnClass}`;
+        els.btnAuthDesktop.innerHTML = btnHtml;
+
+        els.btnAuthMobile.className = `lg:hidden inline-flex items-center gap-1 px-3 py-2 rounded-xl border text-xs font-semibold transition shrink-0 ${btnClass}`;
+        els.btnAuthMobile.textContent = mobileHtml;
+
+        if (isEditor) {
+          els.modeBanner.className = 'bg-emerald-50 border-b border-emerald-200 text-xs text-emerald-800';
+          els.modeBannerText.textContent = '目前為「編輯者模式」，您可新增／修改客戶資料與飼養批次，異動將自動存檔。';
+          els.tableHintText.textContent = '點擊客戶名稱可編輯基本資料；點擊任一批次卡片可調整入雞／抓雞日期與狀態';
+        } else {
+          els.modeBanner.className = 'bg-slate-100 border-b border-slate-200 text-xs text-slate-600';
+          els.modeBannerText.textContent = '目前為「多人查看模式（唯讀）」，如需新增或修改資料請點選「編輯者登入」。';
+          els.tableHintText.textContent = '唯讀檢視中：點擊客戶或批次卡片可查看聯絡方式與 Google 地圖位置';
+        }
+      }
+
+      function switchView(view) {
+        activeView = view;
+        if (view === 'table') {
+          els.viewTable.classList.remove('hidden');
+          els.viewCalendar.classList.add('hidden');
+          els.tabTable.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-slate-900 shadow-xs transition flex items-center gap-1.5';
+          els.tabCalendar.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-500 hover:text-slate-800 transition flex items-center gap-1.5';
+        } else {
+          els.viewTable.classList.add('hidden');
+          els.viewCalendar.classList.remove('hidden');
+          els.tabCalendar.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-rose-700 shadow-xs transition flex items-center gap-1.5';
+          els.tabTable.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-500 hover:text-slate-800 transition flex items-center gap-1.5';
+          renderCalendar();
+        }
+      }
+
+      // ==================== 統計摘要與月份篩選 ====================
+
+      function updateStats() {
+        const todayStr = toYMD(new Date());
+        const plus7Str = addDays(todayStr, 7);
+        const thisYm = todayStr.slice(0, 7);
+
+        let upcoming7 = 0;
+        let thisMonthCount = 0;
+        let totalBatches = 0;
+
+        customers.forEach(c => {
+          (c.batches || []).forEach(b => {
+            totalBatches++;
+            (b.catchDates || []).forEach(d => {
+              if (d >= todayStr && d <= plus7Str) upcoming7++;
+              if (d.startsWith(thisYm)) thisMonthCount++;
+            });
+          });
+        });
+
+        els.statTotalCustomers.textContent = customers.length;
+        els.statUpcoming7.textContent = upcoming7;
+        els.statThisMonth.textContent = thisMonthCount;
+        els.statTotalBatches.textContent = totalBatches;
+      }
+
+      function updateMonthFilterOptions() {
+        const months = new Set();
+        customers.forEach(c => {
+          (c.batches || []).forEach(b => {
+            (b.catchDates || []).forEach(d => {
+              if (d && d.length >= 7) months.add(d.slice(0, 7));
+            });
+          });
+        });
+        const sorted = Array.from(months).sort();
+        const prev = filterState.month;
+        let html = '<option value="all">全部抓雞月份</option>';
+        sorted.forEach(ym => {
+          const [y, m] = ym.split('-');
+          html += `<option value="${ym}">${y} 年 ${parseInt(m, 10)} 月</option>`;
+        });
+        els.monthFilter.innerHTML = html;
+        if (prev !== 'all' && months.has(prev)) {
+          els.monthFilter.value = prev;
+        } else {
+          filterState.month = 'all';
+          els.monthFilter.value = 'all';
+        }
+      }
+
+      // ==================== 視圖一：飼養總表渲染 ====================
+
+      function getFilteredSortedCustomers() {
+        const kw = filterState.search.trim().toLowerCase();
+
+        let list = customers.filter(c => {
+          if (filterState.month !== 'all') {
+            const hasMonth = (c.batches || []).some(b =>
+              (b.catchDates || []).some(d => d.startsWith(filterState.month))
+            );
+            if (!hasMonth) return false;
+          }
+          if (kw) {
+            const text = `${c.name} ${c.contact || ''} ${c.scale || ''} ${c.raisingDays}`.toLowerCase();
+            if (!text.includes(kw)) return false;
+          }
+          return true;
+        });
+
+        const mode = filterState.sort;
+        list.sort((a, b) => {
+          if (mode === 'seq_asc') return (a.seq || 0) - (b.seq || 0);
+          if (mode === 'name_asc') return a.name.localeCompare(b.name, 'zh-Hant');
+          if (mode === 'days_asc') return (a.raisingDays || 0) - (b.raisingDays || 0);
+
+          const da = getLatestBatchDates(a);
+          const db = getLatestBatchDates(b);
+          const valA = mode.startsWith('catch') ? da.latestCatch : da.latestIn;
+          const valB = mode.startsWith('catch') ? db.latestCatch : db.latestIn;
+
+          if (!valA && !valB) return (a.seq || 0) - (b.seq || 0);
+          if (!valA) return 1;
+          if (!valB) return -1;
+
+          const cmp = valA.localeCompare(valB);
+          if (cmp !== 0) return mode.endsWith('_asc') ? cmp : -cmp;
+          return (a.seq || 0) - (b.seq || 0);
+        });
+
+        return list;
+      }
+
+      function renderTable() {
+        const list = getFilteredSortedCustomers();
+        els.resultCountText.textContent = `顯示 ${list.length} / ${customers.length} 戶`;
+
+        if (list.length === 0) {
+          els.tableBody.innerHTML = '';
+          els.emptyState.classList.remove('hidden');
+          return;
+        }
+        els.emptyState.classList.add('hidden');
+
+        els.tableBody.innerHTML = list.map((c, idx) => {
+          const mapBtn = c.mapUrl
+            ? `<a href="${escapeHtml(c.mapUrl)}" target="_blank" rel="noopener noreferrer"
+                 class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 transition"
+                 title="開啟 Google 地圖">
+                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                   <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                   <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                 </svg>
+               </a>`
+            : '';
+
+          const scaleBadge = c.scale
+            ? `<span class="px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[11px] font-medium">${escapeHtml(c.scale)}</span>`
+            : '';
+
+          const batchesHtml = (c.batches && c.batches.length > 0)
+            ? c.batches.map((b, bIdx) => {
+                const isConfirmed = b.status === 'confirmed';
+                const catchBadgeClass = isConfirmed
+                  ? 'bg-rose-600 text-white border-rose-600'
+                  : 'bg-amber-50 text-amber-800 border-amber-400 border-dashed';
+                const statusLabel = isConfirmed ? '已確認' : '預估';
+
+                return `
+                  <button type="button"
+                    data-action="click-batch"
+                    data-cust-id="${c.id}"
+                    data-batch-id="${b.id}"
+                    class="flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:border-emerald-400 hover:shadow-xs transition text-left shrink-0 active:scale-[0.98]">
+                    <span class="text-[11px] font-bold text-slate-400 shrink-0">第${bIdx + 1}次</span>
+                    <div class="flex items-center gap-1.5">
+                      <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 text-xs font-semibold whitespace-nowrap">
+                        <span class="text-[10px] opacity-75">入</span>
+                        ${escapeHtml(formatMultiShortDates(b.inDates))}
+                      </span>
+                      <span class="text-slate-300 text-xs">→</span>
+                      <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border text-xs font-semibold whitespace-nowrap ${catchBadgeClass}" title="${statusLabel}">
+                        <span class="text-[10px] opacity-85">抓</span>
+                        ${escapeHtml(formatMultiShortDates(b.catchDates))}
+                      </span>
+                    </div>
+                  </button>`;
+              }).join('')
+            : `<span class="text-xs text-slate-400 italic">尚無飼養批次紀錄</span>`;
+
+          return `
+            <tr class="group hover:bg-slate-50/80 transition">
+              <!-- Sticky 左側基本資料 -->
+              <td class="sticky left-0 z-10 bg-white group-hover:bg-slate-50 px-3 sm:px-4 py-3 border-r border-slate-200 shadow-[2px_0_6px_-2px_rgba(0,0,0,0.06)] align-middle">
+                <div class="flex items-start gap-2">
+                  <span class="text-xs font-semibold text-slate-400 w-5 text-right shrink-0 mt-0.5">${c.seq || idx + 1}</span>
+                  <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <button type="button"
+                        data-action="click-customer"
+                        data-cust-id="${c.id}"
+                        class="font-bold text-slate-900 hover:text-emerald-700 text-sm sm:text-base text-left transition">
+                        ${escapeHtml(c.name)}
+                      </button>
+                      <span class="px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-semibold">
+                        ${c.raisingDays || 35}天
+                      </span>
+                      ${scaleBadge}
+                      ${mapBtn}
+                    </div>
+                    ${c.contact ? `<div class="text-[11px] text-slate-400 mt-0.5 truncate">${escapeHtml(c.contact)}</div>` : ''}
+                  </div>
+                </div>
+              </td>
+
+              <!-- 中間飼養批次卡片 -->
+              <td class="px-3 sm:px-4 py-3 align-middle">
+                <div class="flex items-center gap-2 flex-nowrap">
+                  ${batchesHtml}
+                </div>
+              </td>
+
+              <!-- 右側新增批次按鈕（僅編輯模式顯示） -->
+              <td class="editor-only ${isEditor ? '' : 'hidden'} px-3 sm:px-4 py-3 align-middle text-right whitespace-nowrap">
+                <button type="button"
+                  data-action="add-batch"
+                  data-cust-id="${c.id}"
+                  class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold transition active:scale-95">
+                  ＋ 新增入雞
+                </button>
+              </td>
+            </tr>`;
+        }).join('');
+      }
+
+      // ==================== 視圖二：抓雞排程行事曆（唯讀） ====================
+
+      function getCatchEventsForMonth(year, month) {
+        const ymPrefix = `${year}-${String(month + 1).padStart(2, '0')}`;
+        const events = [];
+
+        customers.forEach(c => {
+          (c.batches || []).forEach((b, bIdx) => {
+            const catchDates = b.catchDates || [];
+            catchDates.forEach((d, cIdx) => {
+              if (d && d.startsWith(ymPrefix)) {
+                events.push({
+                  date: d,
+                  customer: c,
+                  batch: b,
+                  batchIndex: bIdx + 1,
+                  splitLabel: catchDates.length > 1 ? `分批${cIdx + 1}/${catchDates.length}` : '',
+                });
+              }
+            });
+          });
+        });
+
+        events.sort((a, b) => a.date.localeCompare(b.date) || (a.customer.seq || 0) - (b.customer.seq || 0));
+        return events;
+      }
+
+      function renderCalendar() {
+        els.calMonthTitle.textContent = `${calYear} 年 ${calMonth + 1} 月`;
+        const events = getCatchEventsForMonth(calYear, calMonth);
+        els.calMonthSummary.textContent = `本月共 ${events.length} 場抓雞`;
+
+        // 依日期分組
+        const eventsByDate = {};
+        events.forEach(ev => {
+          if (!eventsByDate[ev.date]) eventsByDate[ev.date] = [];
+          eventsByDate[ev.date].push(ev);
+        });
+
+        const firstDayOfMonth = new Date(calYear, calMonth, 1);
+        const startWeekday = firstDayOfMonth.getDay(); // 0=日
+        const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+        const totalCells = Math.ceil((startWeekday + daysInMonth) / 7) * 7;
+        const todayStr = toYMD(new Date());
+
+        let gridHtml = '';
+        for (let i = 0; i < totalCells; i++) {
+          const dayNum = i - startWeekday + 1;
+          if (dayNum < 1 || dayNum > daysInMonth) {
+            gridHtml += `<div class="min-h-[76px] sm:min-h-[108px] bg-slate-50/50 p-1.5"></div>`;
+            continue;
+          }
+
+          const dateStr = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
+          const dayEvents = eventsByDate[dateStr] || [];
+          const isToday = dateStr === todayStr;
+
+          const dayNumBadge = isToday
+            ? `<span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-emerald-600 text-white text-xs font-bold">${dayNum}</span>`
+            : `<span class="text-xs font-semibold ${i % 7 === 0 ? 'text-rose-500' : 'text-slate-700'}">${dayNum}</span>`;
+
+          const pillsHtml = dayEvents.map(ev => {
+            const isConf = ev.batch.status === 'confirmed';
+            const style = isConf
+              ? 'bg-rose-600 text-white hover:bg-rose-700'
+              : 'bg-amber-50 text-amber-900 border border-dashed border-amber-400 hover:bg-amber-100';
+            return `
+              <button type="button"
+                data-cal-cust="${ev.customer.id}"
+                data-cal-batch="${ev.batch.id}"
+                class="w-full text-left px-1.5 py-1 rounded-md text-[11px] font-semibold truncate transition ${style}"
+                title="${escapeHtml(ev.customer.name)} ${ev.customer.scale ? '(' + ev.customer.scale + ')' : ''}">
+                ${escapeHtml(ev.customer.name)}${ev.splitLabel ? `·${ev.splitLabel}` : ''}
+              </button>`;
+          }).join('');
+
+          gridHtml += `
+            <div class="min-h-[76px] sm:min-h-[108px] p-1 sm:p-1.5 flex flex-col gap-1 ${isToday ? 'bg-emerald-50/30' : ''}">
+              <div class="flex items-center justify-between">
+                ${dayNumBadge}
+                ${dayEvents.length > 0 ? `<span class="text-[10px] font-bold text-rose-500 sm:hidden">${dayEvents.length}場</span>` : ''}
+              </div>
+              <div class="flex flex-col gap-1 overflow-y-auto max-h-[82px]">
+                ${pillsHtml}
+              </div>
+            </div>`;
+        }
+        els.calGrid.innerHTML = gridHtml;
+
+        // 渲染本月抓雞清單
+        els.calListTitle.textContent = `${calYear} 年 ${calMonth + 1} 月抓雞排程清單（共 ${events.length} 場）`;
+        if (events.length === 0) {
+          els.calListBody.innerHTML = `<div class="p-8 text-center text-sm text-slate-400">本月目前尚無安排抓雞排程</div>`;
+        } else {
+          els.calListBody.innerHTML = events.map(ev => {
+            const isConf = ev.batch.status === 'confirmed';
+            const statusBadge = isConf
+              ? `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[11px] font-semibold">已確認</span>`
+              : `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-semibold">預估</span>`;
+
+            return `
+              <button type="button"
+                data-cal-cust="${ev.customer.id}"
+                data-cal-batch="${ev.batch.id}"
+                class="w-full px-4 py-3 hover:bg-slate-50 flex items-center justify-between gap-3 text-left transition">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="px-2.5 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold shrink-0">
+                    ${formatShortDate(ev.date)}
+                  </div>
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="font-bold text-slate-900 text-sm">${escapeHtml(ev.customer.name)}</span>
+                      ${ev.customer.scale ? `<span class="text-xs text-slate-500">(${escapeHtml(ev.customer.scale)})</span>` : ''}
+                      ${ev.splitLabel ? `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-semibold">${ev.splitLabel}</span>` : ''}
+                    </div>
+                    <div class="text-xs text-slate-400 mt-0.5">
+                      第 ${ev.batchIndex} 批・入雞：${escapeHtml(formatMultiShortDates(ev.batch.inDates))}（${ev.customer.raisingDays}天）
+                    </div>
+                  </div>
+                </div>
+                <div class="shrink-0">${statusBadge}</div>
+              </button>`;
+          }).join('');
+        }
+      }
+
+      function renderAll() {
+        updateAuthUI();
+        updateCloudStatusUI(config.gasUrl ? 'ok' : 'idle');
+        updateStats();
+        updateMonthFilterOptions();
+        renderTable();
+        if (activeView === 'calendar') renderCalendar();
+      }
+
+      // ==================== 批次新增／編輯 Modal 邏輯 ====================
+
+      function setBatchStatusUI(status) {
+        batchFormStatus = status;
+        if (status === 'estimated') {
+          els.btnStatusEst.className = 'py-2 px-3 rounded-xl border-2 border-amber-500 bg-amber-50 text-amber-800 text-xs sm:text-sm font-semibold transition';
+          els.btnStatusConfirmed.className = 'py-2 px-3 rounded-xl border-2 border-slate-200 bg-white text-slate-500 hover:bg-slate-50 text-xs sm:text-sm font-medium transition';
+        } else {
+          els.btnStatusEst.className = 'py-2 px-3 rounded-xl border-2 border-slate-200 bg-white text-slate-500 hover:bg-slate-50 text-xs sm:text-sm font-medium transition';
+          els.btnStatusConfirmed.className = 'py-2 px-3 rounded-xl border-2 border-rose-600 bg-rose-50 text-rose-700 text-xs sm:text-sm font-semibold transition';
+        }
+      }
+
+      function createDateRow(container, value, isFirstRequired, typeClass, onChangeCb) {
+        const row = document.createElement('div');
+        row.className = 'flex items-center gap-2';
+
+        const input = document.createElement('input');
+        input.type = 'date';
+        input.value = value || '';
+        input.required = isFirstRequired;
+        input.className = `flex-1 px-3 py-2 rounded-xl border ${typeClass} bg-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30`;
+        if (onChangeCb) input.addEventListener('change', onChangeCb);
+
+        row.appendChild(input);
+
+        if (!isFirstRequired) {
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition';
+          delBtn.title = '移除此日期';
+          delBtn.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>`;
+          delBtn.addEventListener('click', () => row.remove());
+          row.appendChild(delBtn);
+        }
+
+        container.appendChild(row);
+        return input;
+      }
+
+      function getContainerDates(container) {
+        return Array.from(container.querySelectorAll('input[type="date"]'))
+          .map(i => i.value)
+          .filter(Boolean);
+      }
+
+      // 依第一天入雞日 + 飼養天數自動計算預估抓雞日
+      function autoCalculateCatchDate(force = false) {
+        const inDates = getContainerDates(els.inDatesContainer);
+        if (inDates.length === 0) return;
+        const firstIn = inDates[0];
+        const days = parseInt(els.batchRaisingDays.value, 10) || 35;
+        const estCatch = addDays(firstIn, days);
+        if (!estCatch) return;
+
+        const catchInputs = els.catchDatesContainer.querySelectorAll('input[type="date"]');
+        if (catchInputs.length > 0 && (force || !catchInputs[0].dataset.manualEdited)) {
+          catchInputs[0].value = estCatch;
+          els.autoCalcHint.textContent = `已依第一天入雞日 (${formatShortDate(firstIn)}) + ${days} 天，自動預估抓雞日為 ${estCatch}（可手動微調）`;
+          els.autoCalcHint.classList.remove('hidden');
+        }
+      }
+
+      function openBatchModal(custId, batchId = null) {
+        const c = customers.find(x => x.id === custId);
+        if (!c) return;
+
+        els.batchCustomerId.value = c.id;
+        els.batchId.value = batchId || '';
+        els.batchRaisingDays.value = c.raisingDays || 35;
+        els.inDatesContainer.innerHTML = '';
+        els.catchDatesContainer.innerHTML = '';
+        els.autoCalcHint.classList.add('hidden');
+
+        if (batchId) {
+          const b = c.batches.find(x => x.id === batchId);
+          if (!b) return;
+          els.batchModalTitle.textContent = '編輯飼養批次';
+          els.batchModalSubtitle.textContent = `客戶：${c.name}（預設飼養 ${c.raisingDays} 天）`;
+          els.batchNote.value = b.note || '';
+          setBatchStatusUI(b.status || 'estimated');
+          els.btnDeleteBatch.classList.remove('hidden');
+
+          const inList = b.inDates && b.inDates.length ? b.inDates : [''];
+          inList.forEach((d, idx) => {
+            createDateRow(els.inDatesContainer, d, idx === 0, 'border-blue-200', idx === 0 ? () => autoCalculateCatchDate(false) : null);
+          });
+
+          const catchList = b.catchDates && b.catchDates.length ? b.catchDates : [''];
+          catchList.forEach((d, idx) => {
+            const inp = createDateRow(els.catchDatesContainer, d, idx === 0, 'border-rose-200', (e) => {
+              e.target.dataset.manualEdited = '1';
+            });
+            if (d) inp.dataset.manualEdited = '1';
+          });
+        } else {
+          els.batchModalTitle.textContent = '新增飼養批次（入雞＋抓雞）';
+          els.batchModalSubtitle.textContent = `客戶：${c.name}（預設飼養 ${c.raisingDays} 天）`;
+          els.batchNote.value = '';
+          setBatchStatusUI('estimated');
+          els.btnDeleteBatch.classList.add('hidden');
+
+          const todayStr = toYMD(new Date());
+          createDateRow(els.inDatesContainer, todayStr, true, 'border-blue-200', () => autoCalculateCatchDate(false));
+          createDateRow(els.catchDatesContainer, '', true, 'border-rose-200', (e) => {
+            e.target.dataset.manualEdited = '1';
+          });
+          autoCalculateCatchDate(true);
+        }
+
+        openModal(els.batchModal);
+      }
+
+      // ==================== 客戶 Modal 與 唯讀詳情 Modal ====================
+
+      function openCustomerModal(custId = null) {
+        if (custId) {
+          const c = customers.find(x => x.id === custId);
+          if (!c) return;
+          els.customerModalTitle.textContent = '編輯客戶基本資料';
+          els.custId.value = c.id;
+          els.custName.value = c.name;
+          els.custRaisingDays.value = c.raisingDays || 35;
+          els.custContact.value = c.contact || '';
+          els.custScale.value = c.scale || '';
+          els.custMapUrl.value = c.mapUrl || '';
+          els.btnDeleteCustomer.classList.remove('hidden');
+        } else {
+          els.customerModalTitle.textContent = '新增客戶基本資料';
+          els.custId.value = '';
+          els.custName.value = '';
+          els.custRaisingDays.value = 35;
+          els.custContact.value = '';
+          els.custScale.value = '';
+          els.custMapUrl.value = '';
+          els.btnDeleteCustomer.classList.add('hidden');
+        }
+        openModal(els.customerModal);
+      }
+
+      // 唯讀詳情視窗（行事曆點擊＆唯讀模式點擊專用，不提供修改日期）
+      function openReadOnlyDetail(custId, batchId = null) {
+        const c = customers.find(x => x.id === custId);
+        if (!c) return;
+        const b = batchId ? (c.batches || []).find(x => x.id === batchId) : null;
+
+        els.detailTitle.textContent = c.name;
+        els.detailSubtitle.textContent = `序號 #${c.seq || '-'} ・ 飼養天數 ${c.raisingDays || 35} 天`;
+
+        let html = `
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+              <div class="text-[11px] text-slate-400">規模</div>
+              <div class="font-semibold text-slate-800 mt-0.5">${escapeHtml(c.scale || '未填寫')}</div>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+              <div class="text-[11px] text-slate-400">聯絡方式</div>
+              <div class="font-semibold text-slate-800 mt-0.5">${c.contact ? `<a href="tel:${escapeHtml(c.contact)}" class="text-emerald-700 underline">${escapeHtml(c.contact)}</a>` : '未填寫'}</div>
+            </div>
+          </div>`;
+
+        if (c.mapUrl) {
+          html += `
+            <a href="${escapeHtml(c.mapUrl)}" target="_blank" rel="noopener noreferrer"
+              class="w-full py-2.5 px-4 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 font-semibold flex items-center justify-center gap-2 transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+              <span>開啟 Google 地圖導航</span>
+            </a>`;
+        }
+
+        if (b) {
+          const bIdx = c.batches.indexOf(b) + 1;
+          const isConf = b.status === 'confirmed';
+          html += `
+            <div class="p-3.5 rounded-xl border border-slate-200 bg-white space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-500">第 ${bIdx} 次飼養紀錄</span>
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${isConf ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800'}">
+                  ${isConf ? '已確認抓雞' : '預估排程'}
+                </span>
+              </div>
+              <div class="text-xs space-y-1.5 pt-1">
+                <div><span class="text-blue-700 font-semibold">入雞日期：</span>${escapeHtml((b.inDates || []).join('、') || '無')}</div>
+                <div><span class="text-rose-600 font-semibold">抓雞日期：</span>${escapeHtml((b.catchDates || []).join('、') || '無')}</div>
+                ${b.note ? `<div><span class="text-slate-500 font-semibold">備註：</span>${escapeHtml(b.note)}</div>` : ''}
+              </div>
+            </div>`;
+        }
+
+        els.detailBody.innerHTML = html;
+        openModal(els.detailModal);
+      }
+
+      // ==================== 匯出 CSV / JSON ====================
+
+      function exportCsv() {
+        const list = getFilteredSortedCustomers();
+        const maxB = list.reduce((m, c) => Math.max(m, (c.batches || []).length), 1);
+        const headers = ['序號', '客戶名稱', '聯絡方式', '規模', '地點(google連結)', '飼養天數'];
+        for (let i = 1; i <= maxB; i++) {
+          headers.push(`第${i}次入雞`, `第${i}次抓雞`);
+        }
+
+        const esc = v => {
+          const s = String(v ?? '');
+          return (s.includes(',') || s.includes('"') || s.includes('\n')) ? `"${s.replace(/"/g, '""')}"` : s;
+        };
+
+        const rows = [headers.map(esc).join(',')];
+        list.forEach((c, idx) => {
+          const row = [c.seq || idx + 1, c.name, c.contact || '', c.scale || '', c.mapUrl || '', c.raisingDays || 35];
+          for (let i = 0; i < maxB; i++) {
+            const b = (c.batches || [])[i];
+            row.push(b ? (b.inDates || []).join(' / ') : '');
+            row.push(b ? (b.catchDates || []).join(' / ') : '');
+          }
+          rows.push(row.map(esc).join(','));
+        });
+
+        const blob = new Blob(['\uFEFF' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `泰舜企業社_客戶飼養紀錄_${toYMD(new Date())}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('已匯出 Excel (CSV) 檔案');
+      }
+
+      // ==================== 事件綁定 ====================
+
+      function bindEvents() {
+        // 視圖切換
+        els.tabTable.addEventListener('click', () => switchView('table'));
+        els.tabCalendar.addEventListener('click', () => switchView('calendar'));
+
+        // 權限按鈕
+        const handleAuthClick = () => {
+          if (isEditor) {
+            isEditor = false;
+            renderAll();
+            showToast('已切換回唯讀查看模式', 'info');
+          } else {
+            els.authPinInput.value = '';
+            openModal(els.authModal);
+            setTimeout(() => els.authPinInput.focus(), 60);
+          }
+        };
+        els.btnAuthDesktop.addEventListener('click', handleAuthClick);
+        els.btnAuthMobile.addEventListener('click', handleAuthClick);
+
+        els.authForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const pin = els.authPinInput.value.trim();
+          if (pin === (config.editorPin || DEFAULT_EDITOR_PIN)) {
+            isEditor = true;
+            closeModal(els.authModal);
+            renderAll();
+            showToast('已解鎖編輯者模式');
+          } else {
+            showToast('編輯密碼錯誤，請重新輸入', 'error');
+          }
+        });
+
+        // 複製查看連結
+        els.btnCopyShareLink.addEventListener('click', () => {
+          const base = window.location.href.split('?')[0];
+          const link = config.gasUrl ? `${base}?gas=${encodeURIComponent(config.gasUrl)}` : base;
+          if (copyTextSafe(link)) {
+            showToast('已複製查看連結，分享給同事即可唯讀查看');
+          } else {
+            showToast('複製失敗，請手動複製瀏覽器網址', 'error');
+          }
+        });
+
+        // 搜尋、排序、篩選
+        els.searchInput.addEventListener('input', (e) => { filterState.search = e.target.value; renderTable(); });
+        els.sortSelect.addEventListener('change', (e) => { filterState.sort = e.target.value; renderTable(); });
+        els.monthFilter.addEventListener('change', (e) => { filterState.month = e.target.value; renderTable(); });
+
+        document.getElementById('btnExportCsv').addEventListener('click', exportCsv);
+        document.getElementById('btnAddCustomer').addEventListener('click', () => openCustomerModal(null));
+
+        // 表格點擊事件委派
+        els.tableBody.addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-action]');
+          if (!btn) return;
+          const action = btn.dataset.action;
+          const custId = btn.dataset.custId;
+
+          if (action === 'add-batch' && isEditor) {
+            openBatchModal(custId, null);
+          } else if (action === 'click-batch') {
+            if (isEditor) openBatchModal(custId, btn.dataset.batchId);
+            else openReadOnlyDetail(custId, btn.dataset.batchId);
+          } else if (action === 'click-customer') {
+            if (isEditor) openCustomerModal(custId);
+            else openReadOnlyDetail(custId, null);
+          }
+        });
+
+        // 行事曆切換與唯讀點擊
+        document.getElementById('btnPrevMonth').addEventListener('click', () => {
+          calMonth--;
+          if (calMonth < 0) { calMonth = 11; calYear--; }
+          renderCalendar();
+        });
+        document.getElementById('btnNextMonth').addEventListener('click', () => {
+          calMonth++;
+          if (calMonth > 11) { calMonth = 0; calYear++; }
+          renderCalendar();
+        });
+        document.getElementById('btnCalToday').addEventListener('click', () => {
+          const now = new Date();
+          calYear = now.getFullYear();
+          calMonth = now.getMonth();
+          renderCalendar();
+        });
+
+        const handleCalItemClick = (e) => {
+          const btn = e.target.closest('button[data-cal-cust]');
+          if (!btn) return;
+          // 行事曆一律開啟唯讀詳情，不直接修改日期
+          openReadOnlyDetail(btn.dataset.calCust, btn.dataset.calBatch);
+        };
+        els.calGrid.addEventListener('click', handleCalItemClick);
+        els.calListBody.addEventListener('click', handleCalItemClick);
+
+        // 批次 Modal 互動
+        els.batchRaisingDays.addEventListener('input', () => autoCalculateCatchDate(false));
+        document.getElementById('btnRecalcCatch').addEventListener('click', () => autoCalculateCatchDate(true));
+
+        document.getElementById('btnAddNextInDate').addEventListener('click', () => {
+          const existing = getContainerDates(els.inDatesContainer);
+          const nextDate = existing.length > 0 ? addDays(existing[existing.length - 1], 1) : toYMD(new Date());
+          createDateRow(els.inDatesContainer, nextDate, false, 'border-blue-200', null);
+        });
+        document.getElementById('btnAddCustomInDate').addEventListener('click', () => {
+          createDateRow(els.inDatesContainer, '', false, 'border-blue-200', null);
+        });
+        document.getElementById('btnAddCatchDate').addEventListener('click', () => {
+          const existing = getContainerDates(els.catchDatesContainer);
+          const nextDate = existing.length > 0 ? addDays(existing[existing.length - 1], 1) : '';
+          createDateRow(els.catchDatesContainer, nextDate, false, 'border-rose-200', null);
+        });
+
+        els.btnStatusEst.addEventListener('click', () => setBatchStatusUI('estimated'));
+        els.btnStatusConfirmed.addEventListener('click', () => setBatchStatusUI('confirmed'));
+
+        els.batchForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const cust = customers.find(x => x.id === els.batchCustomerId.value);
+          if (!cust) return;
+
+          const inDates = getContainerDates(els.inDatesContainer).sort();
+          const catchDates = getContainerDates(els.catchDatesContainer).sort();
+          if (inDates.length === 0 || catchDates.length === 0) {
+            showToast('請至少填寫一個入雞日期與抓雞日期', 'error');
+            return;
+          }
+
+          const bId = els.batchId.value;
+          const note = els.batchNote.value.trim();
+
+          if (bId) {
+            const b = cust.batches.find(x => x.id === bId);
+            if (b) {
+              b.inDates = inDates;
+              b.catchDates = catchDates;
+              b.status = batchFormStatus;
+              b.note = note;
+            }
+            showToast(`已更新「${cust.name}」的飼養批次`);
+          } else {
+            cust.batches.push({
+              id: uid('batch'),
+              inDates,
+              catchDates,
+              status: batchFormStatus,
+              note,
+            });
+            showToast(`已新增「${cust.name}」入雞與預估抓雞排程`);
+          }
+
+          closeModal(els.batchModal);
+          renderAll();
+          pushToCloud(true);
+        });
+
+        els.btnDeleteBatch.addEventListener('click', () => {
+          const cust = customers.find(x => x.id === els.batchCustomerId.value);
+          const bId = els.batchId.value;
+          if (!cust || !bId) return;
+          askConfirm('刪除此飼養批次？', `確定要刪除「${cust.name}」的這筆入雞／抓雞紀錄嗎？`, () => {
+            cust.batches = cust.batches.filter(x => x.id !== bId);
+            closeModal(els.batchModal);
+            renderAll();
+            pushToCloud(true);
+            showToast('已刪除該飼養批次');
+          });
+        });
+
+        // 客戶基本資料表單
+        els.customerForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const cId = els.custId.value;
+          const name = els.custName.value.trim();
+          const days = parseInt(els.custRaisingDays.value, 10) || 35;
+          const contact = els.custContact.value.trim();
+          const scale = els.custScale.value.trim();
+          const mapUrl = els.custMapUrl.value.trim();
+
+          if (!name) return;
+
+          if (cId) {
+            const c = customers.find(x => x.id === cId);
+            if (c) {
+              c.name = name;
+              c.raisingDays = days;
+              c.contact = contact;
+              c.scale = scale;
+              c.mapUrl = mapUrl;
+            }
+            showToast(`已更新客戶「${name}」基本資料`);
+          } else {
+            const maxSeq = customers.reduce((m, c) => Math.max(m, c.seq || 0), 0);
+            customers.push({
+              id: uid('cust'),
+              seq: maxSeq + 1,
+              name,
+              contact,
+              scale,
+              mapUrl,
+              raisingDays: days,
+              batches: [],
+            });
+            showToast(`已新增客戶「${name}」`);
+          }
+
+          closeModal(els.customerModal);
+          renderAll();
+          pushToCloud(true);
+        });
+
+        els.btnDeleteCustomer.addEventListener('click', () => {
+          const cId = els.custId.value;
+          const c = customers.find(x => x.id === cId);
+          if (!c) return;
+          askConfirm('刪除客戶？', `確定要刪除「${c.name}」及其所有飼養紀錄嗎？`, () => {
+            customers = customers.filter(x => x.id !== cId);
+            closeModal(els.customerModal);
+            renderAll();
+            pushToCloud(true);
+            showToast(`已刪除客戶「${c.name}」`);
+          });
+        });
+
+        // 雲端設定 Modal
+        document.getElementById('btnCloudSync').addEventListener('click', () => {
+          els.gasUrlInput.value = config.gasUrl || '';
+          els.gasCodePreview.textContent = GAS_SCRIPT_TEMPLATE;
+          openModal(els.cloudModal);
+        });
+
+        document.getElementById('btnCopyGasCode').addEventListener('click', () => {
+          if (copyTextSafe(GAS_SCRIPT_TEMPLATE)) {
+            showToast('已複製 Code.gs 程式碼！請貼至 Google 試算表的 Apps Script');
+          } else {
+            showToast('複製失敗，請手動選取複製', 'error');
+          }
+        });
+
+        els.cloudForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const url = els.gasUrlInput.value.trim();
+          if (!url) {
+            showToast('請輸入 Google Apps Script 網頁應用程式網址', 'error');
+            return;
+          }
+          config.gasUrl = url;
+          saveLocal();
+          await pullFromCloud(false);
+        });
+
+        document.getElementById('btnCloudPull').addEventListener('click', () => pullFromCloud(false));
+        document.getElementById('btnCloudPush').addEventListener('click', () => {
+          askConfirm('覆蓋寫入雲端試算表？', '這會將目前畫面上的全部客戶資料寫入您的 Google 試算表，確定執行嗎？', () => {
+            pushToCloud(false);
+          });
+        });
+        document.getElementById('btnCloudDisconnect').addEventListener('click', () => {
+          config.gasUrl = '';
+          saveLocal();
+          updateCloudStatusUI('idle');
+          closeModal(els.cloudModal);
+          showToast('已切回本機模式', 'info');
+        });
+
+        // 本機 JSON 備份與重設
+        document.getElementById('btnExportJson').addEventListener('click', () => {
+          const blob = new Blob([JSON.stringify({ version: 1, customers }, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `泰舜企業社_備份_${toYMD(new Date())}.json`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast('已下載 JSON 備份檔');
+        });
+
+        document.getElementById('btnImportJson').addEventListener('click', () => {
+          els.importJsonInput.value = '';
+          els.importJsonInput.click();
+        });
+        els.importJsonInput.addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            try {
+              const parsed = JSON.parse(ev.target.result);
+              const list = Array.isArray(parsed) ? parsed : parsed.customers;
+              if (!Array.isArray(list)) throw new Error('格式錯誤');
+              customers = list;
+              saveLocal();
+              renderAll();
+              pushToCloud(true);
+              closeModal(els.cloudModal);
+              showToast(`已成功匯入 ${customers.length} 筆客戶資料`);
+            } catch (err) {
+              showToast('匯入失敗：檔案格式不正確', 'error');
+            }
+          };
+          reader.readAsText(file, 'utf-8');
+        });
+
+        document.getElementById('btnResetInitial').addEventListener('click', () => {
+          askConfirm('重設為 43 筆初始資料？', '這會還原為您 Excel 截圖中的 43 筆初始客戶資料，確定執行嗎？', () => {
+            customers = getInitialData();
+            saveLocal();
+            renderAll();
+            pushToCloud(true);
+            closeModal(els.cloudModal);
+            showToast('已還原為 43 筆初始資料');
+          });
+        });
+
+        // 通用關閉 Modal 與確認視窗
+        document.querySelectorAll('[data-close-modal]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const m = document.getElementById(btn.dataset.closeModal);
+            if (m) closeModal(m);
+          });
+        });
+        [els.batchModal, els.customerModal, els.detailModal, els.authModal, els.cloudModal, els.confirmModal].forEach(m => {
+          m.addEventListener('click', (e) => { if (e.target === m) closeModal(m); });
+        });
+        els.btnConfirmCancel.addEventListener('click', () => { confirmCallback = null; closeModal(els.confirmModal); });
+        els.btnConfirmOk.addEventListener('click', () => {
+          const fn = confirmCallback;
+          confirmCallback = null;
+          closeModal(els.confirmModal);
+          if (typeof fn === 'function') fn();
+        });
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            [els.confirmModal, els.batchModal, els.customerModal, els.detailModal, els.authModal, els.cloudModal].forEach(closeModal);
+          }
+        });
+      }
+
+      // 初始化系統
+      loadLocal();
+      bindEvents();
+      switchView('table');
+      renderAll();
+      if (config.gasUrl) {
+        pullFromCloud(true);
+      }
+    })();
   </script>
 </body>
 </html>
