@@ -438,7 +438,7 @@
               不需要清理
             </button>
           </div>
-          <p class="text-[11px] text-slate-400 mt-1.5">選擇「不需要清理」時，此批次不會出現在行事曆，並會計入累積未清理次數。</p>
+          <p class="text-[11px] text-slate-400 mt-1.5">選擇「不需要清理」時，此批次不會出現在行事曆並連續累計未清理次數；選「需要清理」則連續次數會歸零重算。</p>
         </div>
 
         <!-- 批次備註 -->
@@ -517,7 +517,7 @@
         </div>
 
         <div>
-          <label for="custBaseUncleaned" class="block text-xs font-semibold text-slate-600 mb-1">歷史累積沒清次數（已清理可改回 0）</label>
+          <label for="custBaseUncleaned" class="block text-xs font-semibold text-slate-600 mb-1">先前歷史累積沒清次數（後續若有需要清理將自動歸零）</label>
           <input id="custBaseUncleaned" type="number" min="0" max="99" value="0"
             class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 text-sm font-semibold" />
         </div>
@@ -643,6 +643,8 @@
               切回本機模式
             </button>
           </div>
+          <!-- 雲端連線診斷訊息區 -->
+          <div id="cloudDiagBox" class="hidden p-3 rounded-xl border text-xs leading-relaxed space-y-1.5"></div>
         </form>
 
         <!-- 4 步驟串接教學與 Code.gs 複製 -->
@@ -658,10 +660,10 @@
             </button>
           </div>
           <ol class="text-xs text-slate-600 space-y-1.5 list-decimal list-inside leading-relaxed">
-            <li>在 Google 雲端硬碟開啟您的 <strong>客戶資料</strong> Google 試算表（欄位 A~F 為基本資料，G 欄起為第一次入雞／抓雞）。</li>
-            <li>點選上方選單 <strong>擴充功能 → Apps Script</strong>，刪除原有程式碼，貼上右側複製的 <code>Code.gs</code> 並按儲存。</li>
-            <li>點選右上角 <strong>部署 → 新增部署作業</strong>，類型選「網頁應用程式」，執行身分選「我」，誰可以存取選「<strong>所有人</strong>」，按部署並授權。</li>
-            <li>複製產生的 <strong>網頁應用程式網址</strong>，貼到上方欄位按「儲存連線並同步讀取」即可完成！</li>
+            <li>已幫您設定好儲存位置為指定的 Google 雲端資料夾（若裡面沒有試算表，系統會自動新增「<strong>泰舜企業社_客戶飼養資料</strong>」）。</li>
+            <li>點選上方「<strong>一鍵複製 Code.gs</strong>」，貼回您的 Apps Script 覆蓋原本程式碼並按<strong>儲存</strong>。</li>
+            <li>因新增了雲端硬碟資料夾存取權限，請先在 Apps Script 上方工具列按一次「<strong>執行</strong>」（選 <code>doGet</code>）完成 Google 授權，再點右上角「<strong>部署 → 管理部署作業 → 編輯（鉛筆）→ 版本選『新版本』→ 部署</strong>」。</li>
+            <li>完成後回到此畫面按「<strong>從雲端重新載入</strong>」，若剛建立空白檔案，登入編輯模式按「<strong>將目前 43 筆寫入雲端試算表</strong>」即可完成同步！</li>
           </ol>
           <pre id="gasCodePreview" class="p-3 rounded-xl bg-slate-900 text-slate-100 text-[11px] overflow-x-auto max-h-48 leading-relaxed"></pre>
         </div>
@@ -710,17 +712,57 @@
       const STORAGE_KEY_DATA = 'taishun_poultry_data_v2';
       const STORAGE_KEY_CONFIG = 'taishun_poultry_config_v1';
       const DEFAULT_EDITOR_PIN = '8888';
+      const OLD_GAS_URLS = [
+        'https://script.google.com/macros/s/AKfycbxBo_eueRja23XGwgsG4oj8chALPsmodboPGgIzqO6V5VMSntEdj5vdo_XB0IAcYnQx9A/exec',
+        'https://script.google.com/macros/s/AKfycbw8uZ25z2ufcqZ_TEX0hFgcAScsNbhoIvdNzXQ6YLzZuNNKamS8KDctBZijesDdHwQgwA/exec',
+        'https://script.google.com/macros/s/AKfycbwEKjrgBjC7G2jwHlcn2vOWiI2wGoeV0tntGxkSiSrpU83qDlosZQIqoE74peCoULW5/exec',
+      ];
+      const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbxyzyW5kwZGTnj-AjM-RgKFtBQHn375JU652GcwU6iVqOkW8rjsYpoznIiSUNZos_w/exec';
 
       // 提供給使用者貼上至 Google 試算表 Apps Script 的後端程式碼
       const GAS_SCRIPT_TEMPLATE = `/**
- * 泰舜企業社｜客戶飼養管理系統 - Google 試算表雲端同步腳本
- * 貼上後請按「部署」→「新增部署作業」→ 選「網頁應用程式」→ 存取權選「所有人」
+ * 泰舜企業社｜客戶飼養管理系統 - Google 雲端資料夾自動存檔腳本
+ * 貼上儲存後請先按一次「執行」(doGet) 授權雲端硬碟權限，
+ * 再點「部署」→「管理部署作業」→ 鉛筆 → 版本選「新版本」→「部署」
  */
 const EDITOR_PIN = '8888'; // 可自行修改編輯密碼
+const FOLDER_ID = '1MPVW6s7BwhIzTc3Y8Vlqp_rdSJlmOxEj'; // 指定的 Google 雲端資料夾 ID
+const FILE_NAME = '泰舜企業社_客戶飼養資料'; // 資料夾內沒有試算表時自動新增的檔名
+
+function getTargetSpreadsheet_() {
+  const folder = DriveApp.getFolderById(FOLDER_ID);
+
+  // 1. 優先尋找資料夾內同名的 Google 試算表
+  const namedFiles = folder.getFilesByName(FILE_NAME);
+  while (namedFiles.hasNext()) {
+    const file = namedFiles.next();
+    if (file.getMimeType() === MimeType.GOOGLE_SHEETS) {
+      return SpreadsheetApp.openById(file.getId());
+    }
+  }
+
+  // 2. 若無同名檔案，使用資料夾內第一個 Google 試算表
+  const sheetFiles = folder.getFilesByType(MimeType.GOOGLE_SHEETS);
+  if (sheetFiles.hasNext()) {
+    return SpreadsheetApp.openById(sheetFiles.next().getId());
+  }
+
+  // 3. 若資料夾內尚無 Google 試算表，自動新增一個並移入指定資料夾
+  const newSs = SpreadsheetApp.create(FILE_NAME);
+  DriveApp.getFileById(newSs.getId()).moveTo(folder);
+  const sheet = newSs.getSheets()[0];
+  sheet.setName('客戶飼養紀錄');
+  sheet.getRange(1, 1, 2, 11).setValues([
+    ['基本資料', '', '', '', '', '', '第一次', '', '', '第二次', ''],
+    ['序號', '客戶名稱', '聯絡方式', '規模', '地點(google連結)', '飼養天數', '入雞', '抓雞', '累積沒清', '入雞', '抓雞']
+  ]);
+  return newSs;
+}
 
 function doGet(e) {
   try {
-    const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
+    const ss = getTargetSpreadsheet_();
+    const sheet = ss.getSheets()[0];
     const data = sheet.getDataRange().getValues();
     const headerRow = data[1] || [];
     const hasUncleanedCol = String(headerRow[8] || '').trim() === '累積沒清';
@@ -736,24 +778,29 @@ function doGet(e) {
 
       if (hasUncleanedCol) {
         const in1 = formatCellDates_(row[6]);
-        const catch1 = formatCellDates_(row[7]);
-        baseUncleaned = Number(row[8]) || 0;
-        if (in1.length > 0 || catch1.length > 0) {
-          batches.push({ id: 'b_' + r + '_1', inDates: in1, catchDates: catch1, status: 'need_clean', note: '' });
+        const catch1Info = parseCatchCell_(row[7]);
+        const sheetUncleaned = Number(row[8]) || 0;
+        if (in1.length > 0 || catch1Info.dates.length > 0) {
+          batches.push({ id: 'b_' + r + '_1', inDates: in1, catchDates: catch1Info.dates, status: catch1Info.status, note: '' });
         }
         for (let c = 9; c < row.length; c += 2) {
           const inRaw = formatCellDates_(row[c]);
-          const catchRaw = formatCellDates_(row[c + 1]);
-          if (inRaw.length > 0 || catchRaw.length > 0) {
-            batches.push({ id: 'b_' + r + '_' + c, inDates: inRaw, catchDates: catchRaw, status: 'need_clean', note: '' });
+          const catchInfo = parseCatchCell_(row[c + 1]);
+          if (inRaw.length > 0 || catchInfo.dates.length > 0) {
+            batches.push({ id: 'b_' + r + '_' + c, inDates: inRaw, catchDates: catchInfo.dates, status: catchInfo.status, note: '' });
           }
+        }
+        // 僅在所有批次皆為免清理（或尚無批次）時，補足先前的歷史未清次數，避免重複計算
+        const allNoClean = batches.every(b => b.status === 'no_clean');
+        if (allNoClean && sheetUncleaned > batches.length) {
+          baseUncleaned = sheetUncleaned - batches.length;
         }
       } else {
         for (let c = 6; c < row.length; c += 2) {
           const inRaw = formatCellDates_(row[c]);
-          const catchRaw = formatCellDates_(row[c + 1]);
-          if (inRaw.length > 0 || catchRaw.length > 0) {
-            batches.push({ id: 'b_' + r + '_' + c, inDates: inRaw, catchDates: catchRaw, status: 'need_clean', note: '' });
+          const catchInfo = parseCatchCell_(row[c + 1]);
+          if (inRaw.length > 0 || catchInfo.dates.length > 0) {
+            batches.push({ id: 'b_' + r + '_' + c, inDates: inRaw, catchDates: catchInfo.dates, status: catchInfo.status, note: '' });
           }
         }
       }
@@ -771,7 +818,12 @@ function doGet(e) {
       });
     }
 
-    return jsonResponse_({ status: 'ok', customers: customers });
+    return jsonResponse_({
+      status: 'ok',
+      fileName: ss.getName(),
+      fileUrl: ss.getUrl(),
+      customers: customers
+    });
   } catch (err) {
     return jsonResponse_({ status: 'error', message: err.message });
   }
@@ -784,7 +836,8 @@ function doPost(e) {
       return jsonResponse_({ status: 'error', message: '編輯密碼錯誤，拒絕寫入' });
     }
     const customers = payload.customers || [];
-    const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
+    const ss = getTargetSpreadsheet_();
+    const sheet = ss.getSheets()[0];
 
     let maxBatches = 2;
     customers.forEach(c => {
@@ -801,8 +854,7 @@ function doPost(e) {
     const output = [row1, row2];
     customers.forEach((c, idx) => {
       const b0 = (c.batches || [])[0];
-      const noCleanCount = (c.batches || []).filter(b => b && b.status === 'no_clean').length;
-      const totalUncleaned = (Number(c.baseUncleaned) || 0) + noCleanCount;
+      const totalUncleaned = calcConsecutiveUncleaned_(c);
       const row = [
         idx + 1,
         c.name || '',
@@ -811,23 +863,60 @@ function doPost(e) {
         c.mapUrl || '',
         Number(c.raisingDays) || 35,
         b0 ? (b0.inDates || []).join(', ') : '',
-        b0 ? (b0.catchDates || []).join(', ') : '',
+        b0 ? formatCatchForSheet_(b0) : '',
         totalUncleaned > 0 ? totalUncleaned : ''
       ];
       for (let i = 1; i < maxBatches; i++) {
         const b = (c.batches || [])[i];
         row.push(b ? (b.inDates || []).join(', ') : '');
-        row.push(b ? (b.catchDates || []).join(', ') : '');
+        row.push(b ? formatCatchForSheet_(b) : '');
       }
       output.push(row);
     });
 
     sheet.clearContents();
     sheet.getRange(1, 1, output.length, row2.length).setValues(output);
-    return jsonResponse_({ status: 'ok', count: customers.length });
+    return jsonResponse_({
+      status: 'ok',
+      fileName: ss.getName(),
+      fileUrl: ss.getUrl(),
+      count: customers.length
+    });
   } catch (err) {
     return jsonResponse_({ status: 'error', message: err.message });
   }
+}
+
+function calcConsecutiveUncleaned_(c) {
+  const batches = c.batches || [];
+  let streak = 0;
+  for (let i = batches.length - 1; i >= 0; i--) {
+    if (batches[i] && batches[i].status === 'no_clean') {
+      streak++;
+    } else {
+      return streak;
+    }
+  }
+  return streak + (Number(c.baseUncleaned) || 0);
+}
+
+function formatCatchForSheet_(batch) {
+  const txt = (batch.catchDates || []).join(', ');
+  if (!txt) return '';
+  return batch.status === 'no_clean' ? txt + ' (免清)' : txt;
+}
+
+function parseCatchCell_(val) {
+  if (!val) return { dates: [], status: 'need_clean' };
+  if (val instanceof Date) {
+    return { dates: [Utilities.formatDate(val, Session.getScriptTimeZone(), 'yyyy-MM-dd')], status: 'need_clean' };
+  }
+  const str = String(val).trim();
+  if (!str) return { dates: [], status: 'need_clean' };
+  const isNoClean = /[\\(（]?\\s*免清\\s*[\\)）]?/.test(str);
+  const cleaned = str.replace(/[\\(（]?\\s*免清\\s*[\\)）]?/g, '').trim();
+  const dates = cleaned ? cleaned.split(/[,，\\s]+/).map(s => s.trim()).filter(Boolean) : [];
+  return { dates: dates, status: isNoClean ? 'no_clean' : 'need_clean' };
 }
 
 function formatCellDates_(val) {
@@ -890,12 +979,12 @@ function jsonResponse_(obj) {
           { seq: 35, name: '廣成', days: 35, uncleaned: 0, batches: [[['2026-11-24'], ['2026-12-29']]] },
           { seq: 36, name: '博營', days: 35, uncleaned: 0, batches: [[['2026-11-17'], ['2026-12-22']]] },
           { seq: 37, name: '義成', days: 35, uncleaned: 0, batches: [[['2026-12-04'], ['2027-01-08']]] },
-          { seq: 38, name: '坔頭港', days: 35, uncleaned: 2, batches: [[['2026-10-12'], ['2026-11-16']], [['2026-12-11'], ['2027-01-15']]] },
-          { seq: 39, name: '大雄', contact: '0905081358', days: 35, uncleaned: 1, batches: [[['2026-10-02'], ['2026-11-06']]] },
-          { seq: 40, name: '南廍<三>', days: 37, uncleaned: 2, batches: [[['2026-11-07'], ['2026-12-14']], [['2027-01-16'], ['2027-02-22']]] },
-          { seq: 41, name: '朴子', days: 34, uncleaned: 3, batches: [[['2026-12-13'], ['2027-01-16']], [['2027-01-13'], ['2027-01-16']]] },
-          { seq: 42, name: '中營', days: 36, uncleaned: 1, batches: [[['2026-11-15'], ['2026-12-21']]] },
-          { seq: 43, name: '南廍<二>', days: 36, uncleaned: 1, batches: [[['2026-11-10'], ['2026-12-16']]] },
+          { seq: 38, name: '坔頭港', days: 35, uncleaned: 1, batches: [[['2026-10-12'], ['2026-11-16'], 'no_clean'], [['2026-12-11'], ['2027-01-15'], 'need_clean']] },
+          { seq: 39, name: '大雄', contact: '0905081358', days: 35, uncleaned: 0, batches: [[['2026-10-02'], ['2026-11-06'], 'no_clean']] },
+          { seq: 40, name: '南廍<三>', days: 37, uncleaned: 1, batches: [[['2026-11-07'], ['2026-12-14'], 'no_clean'], [['2027-01-16'], ['2027-02-22'], 'need_clean']] },
+          { seq: 41, name: '朴子', days: 34, uncleaned: 2, batches: [[['2026-12-13'], ['2027-01-16'], 'no_clean'], [['2027-01-13'], ['2027-01-16'], 'need_clean']] },
+          { seq: 42, name: '中營', days: 36, uncleaned: 0, batches: [[['2026-11-15'], ['2026-12-21'], 'no_clean']] },
+          { seq: 43, name: '南廍<二>', days: 36, uncleaned: 0, batches: [[['2026-11-10'], ['2026-12-16'], 'no_clean']] },
         ];
 
         return raw.map(item => ({
@@ -907,11 +996,11 @@ function jsonResponse_(obj) {
           mapUrl: item.mapUrl || '',
           raisingDays: item.days,
           baseUncleaned: item.uncleaned || 0,
-          batches: (item.batches || []).map(([inDates, catchDates]) => ({
+          batches: (item.batches || []).map(([inDates, catchDates, status]) => ({
             id: uid('batch'),
             inDates,
             catchDates,
-            status: 'need_clean',
+            status: status || 'need_clean',
             note: '',
           })),
         }));
@@ -920,7 +1009,8 @@ function jsonResponse_(obj) {
       // ==================== 應用程式狀態 ====================
       let customers = [];
       let config = {
-        gasUrl: '',
+        gasUrl: DEFAULT_GAS_URL,
+        manualDisconnect: false,
         editorPin: DEFAULT_EDITOR_PIN,
       };
       let isEditor = false;
@@ -1010,6 +1100,7 @@ function jsonResponse_(obj) {
         cloudForm: document.getElementById('cloudForm'),
         gasUrlInput: document.getElementById('gasUrlInput'),
         gasCodePreview: document.getElementById('gasCodePreview'),
+        cloudDiagBox: document.getElementById('cloudDiagBox'),
         importJsonInput: document.getElementById('importJsonInput'),
 
         confirmModal: document.getElementById('confirmModal'),
@@ -1126,10 +1217,19 @@ function jsonResponse_(obj) {
         return !batch || batch.status !== 'no_clean';
       }
 
+      // 計算「連續」未清理次數：從最新一批往回數，遇到「需要清理」即中斷歸零
       function getUncleanedStreak(customer) {
-        const base = Number(customer.baseUncleaned) || 0;
-        const noCleanCount = (customer.batches || []).filter(b => b && b.status === 'no_clean').length;
-        return base + noCleanCount;
+        const batches = customer.batches || [];
+        let streak = 0;
+        for (let i = batches.length - 1; i >= 0; i--) {
+          if (batches[i] && batches[i].status === 'no_clean') {
+            streak++;
+          } else {
+            return streak;
+          }
+        }
+        // 僅當目前所有批次皆為「不需要清理」（或尚無批次）時，才接續累加先前歷史次數
+        return streak + (Number(customer.baseUncleaned) || 0);
       }
 
       function getLatestBatch(customer) {
@@ -1169,6 +1269,12 @@ function jsonResponse_(obj) {
             const parsedCfg = JSON.parse(savedCfg);
             if (parsedCfg && typeof parsedCfg === 'object') {
               config = { ...config, ...parsedCfg };
+              if (OLD_GAS_URLS.includes(config.gasUrl)) {
+                config.gasUrl = DEFAULT_GAS_URL;
+                saveLocal();
+              } else if (!config.gasUrl && !parsedCfg.manualDisconnect) {
+                config.gasUrl = DEFAULT_GAS_URL;
+              }
             }
           }
           // 若連結帶有 ?gas=... 參數則自動套用
@@ -1176,6 +1282,7 @@ function jsonResponse_(obj) {
           const gasParam = params.get('gas');
           if (gasParam) {
             config.gasUrl = gasParam.trim();
+            config.manualDisconnect = false;
             saveLocal();
           }
 
@@ -1197,6 +1304,76 @@ function jsonResponse_(obj) {
         }
         customers = getInitialData();
         saveLocal();
+      }
+
+      // 顯示雲端連線診斷訊息（成功／失敗原因與直接測試連結）
+      function showCloudDiag(type, title, detail, linkUrl = '', linkLabel = '點此在新分頁直接測試網址 ↗') {
+        if (!els.cloudDiagBox) return;
+        const isOk = type === 'ok';
+        const style = isOk
+          ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+          : 'bg-rose-50 border-rose-200 text-rose-800';
+        const btnStyle = isOk
+          ? 'bg-white border-emerald-300 text-emerald-700 hover:bg-emerald-100'
+          : 'bg-white border-rose-300 text-rose-700 hover:bg-rose-100';
+        els.cloudDiagBox.className = `p-3 rounded-xl border text-xs leading-relaxed space-y-1.5 ${style}`;
+        const linkHtml = linkUrl
+          ? `<div class="pt-1">
+               <a href="${escapeHtml(linkUrl)}" target="_blank" rel="noopener noreferrer"
+                 class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border font-semibold transition ${btnStyle}">
+                 ${escapeHtml(linkLabel)}
+               </a>
+             </div>`
+          : '';
+        els.cloudDiagBox.innerHTML = `
+          <div class="font-bold">${escapeHtml(title)}</div>
+          <div>${escapeHtml(detail)}</div>
+          ${linkHtml}`;
+      }
+
+      // 將試算表可能讀到的各類文字日期（如 2026/12/1、11/13,14、12月7日）轉為 YYYY-MM-DD
+      function normalizeCloudDates(rawArr) {
+        if (!Array.isArray(rawArr)) return [];
+        const result = [];
+        let lastYear = 2026;
+        let lastMonth = null;
+
+        rawArr.forEach(item => {
+          const s = String(item || '').trim();
+          if (!s) return;
+          if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+            lastYear = parseInt(s.slice(0, 4), 10);
+            lastMonth = parseInt(s.slice(5, 7), 10);
+            result.push(s);
+            return;
+          }
+          // 2026/12/1 或 2027/1/12
+          let m = s.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})$/);
+          if (m) {
+            lastYear = parseInt(m[1], 10);
+            lastMonth = parseInt(m[2], 10);
+            result.push(`${m[1]}-${String(m[2]).padStart(2, '0')}-${String(m[3]).padStart(2, '0')}`);
+            return;
+          }
+          // 12月7日 或 12/7
+          m = s.match(/^(\d{1,2})[\/月](\d{1,2})日?$/);
+          if (m) {
+            const mo = parseInt(m[1], 10);
+            const dy = parseInt(m[2], 10);
+            const yr = mo <= 6 ? 2027 : 2026;
+            lastYear = yr;
+            lastMonth = mo;
+            result.push(`${yr}-${String(mo).padStart(2, '0')}-${String(dy).padStart(2, '0')}`);
+            return;
+          }
+          // 接續日（例如 11/13,14 中的 14）
+          if (/^\d{1,2}$/.test(s) && lastMonth) {
+            result.push(`${lastYear}-${String(lastMonth).padStart(2, '0')}-${String(s).padStart(2, '0')}`);
+            return;
+          }
+          result.push(s);
+        });
+        return result;
       }
 
       function updateCloudStatusUI(state = 'idle') {
@@ -1224,24 +1401,66 @@ function jsonResponse_(obj) {
       async function pullFromCloud(silent = false) {
         if (!config.gasUrl) return;
         updateCloudStatusUI('syncing');
+        const sep = config.gasUrl.includes('?') ? '&' : '?';
+        const reqUrl = `${config.gasUrl}${sep}t=${Date.now()}`;
         try {
-          const res = await fetch(config.gasUrl, { method: 'GET' });
-          const json = await res.json();
+          const res = await fetch(reqUrl, {
+            method: 'GET',
+            redirect: 'follow',
+            credentials: 'omit',
+          });
+          const text = await res.text();
+          if (text.trim().startsWith('<')) {
+            throw new Error('Google 回傳了登入或錯誤網頁（非 JSON），請確認部署設定的「誰可以存取」為「所有人」，並重新選擇「新版本」部署。');
+          }
+          let json;
+          try {
+            json = JSON.parse(text);
+          } catch (parseErr) {
+            throw new Error('回傳內容不是有效的 JSON 格式：' + text.slice(0, 80));
+          }
+
           if (json && json.status === 'ok' && Array.isArray(json.customers)) {
+            const fileName = json.fileName || 'Google 試算表';
+            const fileUrl = json.fileUrl || '';
             if (json.customers.length > 0) {
-              customers = json.customers;
+              customers = json.customers.map(c => ({
+                ...c,
+                batches: (c.batches || []).map(b => {
+                  const rawCatch = Array.isArray(b.catchDates) ? b.catchDates : [];
+                  const hasNoCleanTag = rawCatch.some(s => /免清/.test(String(s || '')));
+                  const cleanCatch = rawCatch.map(s => String(s || '').replace(/[\(（]?\s*免清\s*[\)）]?/g, '').trim()).filter(Boolean);
+                  return {
+                    ...b,
+                    status: b.status === 'no_clean' || hasNoCleanTag ? 'no_clean' : 'need_clean',
+                    inDates: normalizeCloudDates(b.inDates),
+                    catchDates: normalizeCloudDates(cleanCatch),
+                  };
+                }),
+              }));
               saveLocal();
               renderAll();
+              updateCloudStatusUI('connected');
+              showCloudDiag('ok', `雲端連線成功！（${fileName}）`, `已從 Google 試算表同步 ${customers.length} 戶資料。`, fileUrl, '開啟雲端試算表 ↗');
+              if (!silent) showToast(`已從 Google 試算表同步 ${customers.length} 戶資料`);
+            } else {
+              updateCloudStatusUI('connected');
+              showCloudDiag('ok', `已連線並就緒（${fileName}）`, `雲端試算表目前為空白，已保留本機 ${customers.length} 戶資料。請登入編輯模式並按上方「將目前 43 筆寫入雲端試算表」完成首次上傳！`, fileUrl, '開啟雲端試算表 ↗');
+              if (!silent) showToast('已連線雲端（檔案尚無資料，可按按鈕將 43 筆寫入）', 'info');
             }
-            updateCloudStatusUI('connected');
-            if (!silent) showToast(`已從 Google 試算表同步 ${customers.length} 戶資料`);
           } else {
-            throw new Error(json && json.message ? json.message : '回傳格式錯誤');
+            throw new Error(json && json.message ? `Apps Script 錯誤：${json.message}` : '回傳格式錯誤');
           }
         } catch (err) {
           console.error(err);
           updateCloudStatusUI('error');
-          if (!silent) showToast('雲端讀取失敗，請確認 Apps Script 部署權限為「所有人」', 'error');
+          const msg = err && err.message ? err.message : String(err);
+          const isCorsOrNet = /failed to fetch|load failed|networkerror|cors/i.test(msg);
+          const detail = isCorsOrNet
+            ? '瀏覽器遭到跨域攔截（常見原因：Apps Script 的「誰可以存取」尚未設成「所有人」、尚未完成 Google 授權，或修改程式後未選「新版本」重新部署）。請點下方按鈕直接測試網址，看畫面上顯示什麼訊息。'
+            : msg;
+          showCloudDiag('error', '雲端讀取失敗', detail, config.gasUrl);
+          if (!silent) showToast(isCorsOrNet ? '雲端讀取失敗，請查看視窗內的診斷說明' : msg, 'error');
         }
       }
 
@@ -1252,15 +1471,20 @@ function jsonResponse_(obj) {
         try {
           const res = await fetch(config.gasUrl, {
             method: 'POST',
+            redirect: 'follow',
+            credentials: 'omit',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: JSON.stringify({
               pin: config.editorPin || DEFAULT_EDITOR_PIN,
               customers,
             }),
           });
-          const json = await res.json();
+          const text = await res.text();
+          const json = JSON.parse(text);
           if (json && json.status === 'ok') {
+            const fileName = json.fileName || 'Google 試算表';
             updateCloudStatusUI('connected');
+            showCloudDiag('ok', `寫入雲端成功！（${fileName}）`, `已將 ${customers.length} 戶資料寫回 Google 試算表。`, json.fileUrl || '', '開啟雲端試算表 ↗');
             if (!silent) showToast('已成功同步寫入 Google 試算表');
           } else {
             throw new Error(json && json.message ? json.message : '寫入失敗');
@@ -1268,6 +1492,8 @@ function jsonResponse_(obj) {
         } catch (err) {
           console.error(err);
           updateCloudStatusUI('error');
+          const msg = err && err.message ? err.message : '寫入失敗';
+          showCloudDiag('error', '寫入雲端失敗', `資料已先保存於本機。原因：${msg}`, config.gasUrl);
           if (!silent) showToast('寫入雲端失敗，資料已先保存於本機', 'error');
         }
       }
@@ -2007,6 +2233,11 @@ function jsonResponse_(obj) {
         list.forEach((c, idx) => {
           const b0 = (c.batches || [])[0];
           const uncleaned = getUncleanedStreak(c);
+          const formatBatchCatch = (b) => {
+            if (!b) return '';
+            const txt = (b.catchDates || []).join(', ');
+            return txt && b.status === 'no_clean' ? `${txt} (免清)` : txt;
+          };
           const row = [
             c.seq || idx + 1,
             c.name,
@@ -2015,13 +2246,13 @@ function jsonResponse_(obj) {
             c.mapUrl || '',
             c.raisingDays || 35,
             b0 ? (b0.inDates || []).join(', ') : '',
-            b0 ? (b0.catchDates || []).join(', ') : '',
+            formatBatchCatch(b0),
             uncleaned > 0 ? uncleaned : '',
           ];
           for (let i = 1; i < maxBatches; i++) {
             const b = (c.batches || [])[i];
             row.push(b ? (b.inDates || []).join(', ') : '');
-            row.push(b ? (b.catchDates || []).join(', ') : '');
+            row.push(formatBatchCatch(b));
           }
           rows.push(row.map(esc).join(','));
         });
@@ -2333,10 +2564,12 @@ function jsonResponse_(obj) {
         els.cloudForm.addEventListener('submit', async (e) => {
           e.preventDefault();
           config.gasUrl = els.gasUrlInput.value.trim();
+          config.manualDisconnect = !config.gasUrl;
           saveLocal();
           if (config.gasUrl) {
             await pullFromCloud(false);
           } else {
+            if (els.cloudDiagBox) els.cloudDiagBox.classList.add('hidden');
             updateCloudStatusUI('idle');
             showToast('已切回本機模式');
           }
@@ -2362,7 +2595,9 @@ function jsonResponse_(obj) {
 
         document.getElementById('btnCloudDisconnect').addEventListener('click', () => {
           config.gasUrl = '';
+          config.manualDisconnect = true;
           els.gasUrlInput.value = '';
+          if (els.cloudDiagBox) els.cloudDiagBox.classList.add('hidden');
           saveLocal();
           updateCloudStatusUI('idle');
           showToast('已切回本機模式');
